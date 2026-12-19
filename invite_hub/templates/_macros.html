@@ -1,0 +1,5 @@
+{% macro kind(k) %}<span class="kind k-{{ k }}">{{ k|capitalize }}</span>{% endmacro %}
+{% macro status(key, label) %}<span class="status s-{{ key }}">{{ label }}</span>{% endmacro %}
+{% macro dot(key, label) %}<span class="state d-{{ key }}">{{ label }}</span>{% endmacro %}
+{% macro person(name, colour) %}<span class="person"><span class="avatar {{ colour(name) }}" aria-hidden="true">{{ name[0] }}</span>{{ name }}</span>{% endmacro %}
+{% macro when(dt) %}{% if dt %}<time datetime="{{ dt.isoformat() }}Z">{{ dt.strftime("%Y-%m-%d %H:%M") }}</time>{% else %}—{% endif %}{% endmacro %}

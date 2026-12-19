@@ -35,7 +35,19 @@ from .auth import (
 )
 from .config import Settings
 from .crypto import Box
-from .db import Admin, AuditLog, Invite, InviteServer, Member, Server, Setting, make_engine, make_sessionmaker, utcnow
+from .db import (
+    Account,
+    Admin,
+    AuditLog,
+    Invite,
+    InviteServer,
+    Member,
+    Server,
+    Setting,
+    make_engine,
+    make_sessionmaker,
+    utcnow,
+)
 from .i18n import LANGS, error_text, pick_lang, t
 from .netutil import ProxyHeadersMiddleware
 from .providers import PROVIDERS
@@ -53,6 +65,14 @@ APP_LINKS = {
     "nextcloud": [("Nextcloud desktop & mobile", "https://nextcloud.com/install/#install-clients")],
     "immich": [("Immich (Android / iOS)", "https://immich.app/docs/features/mobile-app")],
 }
+
+
+def avatar_colour(name: str) -> str:
+    """Every person always gets the same avatar colour."""
+    h = 7
+    for ch in name.lower():
+        h = (h * 31 + ord(ch)) & 0xFFFFFFFF
+    return f"c{h % 8}"
 
 
 def create_app(
@@ -112,8 +132,15 @@ def create_app(
             flash=request.session.pop("flash", None),
             public_url=settings.public_url,
             version=__version__,
+            path=request.url.path,
+            colour=avatar_colour,
+            failed_count=failed_accounts() if request.session.get("admin") else 0,
         )
         return templates.TemplateResponse(request, name, ctx, status_code=status)
+
+    def failed_accounts() -> int:
+        with sessions() as db:
+            return db.scalar(select(func.count()).select_from(Account).where(Account.status == "failed")) or 0
 
     def limited(request: Request, bucket: str) -> None:
         if not limits[bucket].hit(client_ip(request)):
@@ -125,6 +152,10 @@ def create_app(
         form = await request.form()
         submitted = form.get("csrf")
         if not csrf_ok(request.session, submitted if isinstance(submitted, str) else None):
+            if "invitehub_session" not in request.cookies:
+                # The browser dropped the cookie: usually a Secure cookie on a plain-http address.
+                key = "csrf.no_cookie_https" if settings.secure_cookies else "csrf.no_cookie"
+                raise HTTPException(403, t(lang_of(request), key, public_url=settings.public_url))
             raise HTTPException(403, t(lang_of(request), "csrf"))
 
     def require_admin(request: Request) -> str:
@@ -170,7 +201,7 @@ def create_app(
     def setup_form(request: Request) -> Response:
         if has_admin():
             return RedirectResponse("/login", 303)
-        return render(request, "setup.html")
+        return render(request, "setup.html", guest=True)
 
     @pub.post("/setup")
     def setup(request: Request, username: str = Form(), password: str = Form(), password2: str = Form()) -> Response:
@@ -184,7 +215,7 @@ def create_app(
         elif password != password2:
             error = "join.password_mismatch"
         if error:
-            return render(request, "setup.html", 400, error=error, username=username)
+            return render(request, "setup.html", 400, guest=True, error=error, username=username)
         with sessions() as db, db.begin():
             if db.scalar(select(func.count()).select_from(Admin)):
                 return RedirectResponse("/login", 303)
@@ -197,7 +228,9 @@ def create_app(
     def login_form(request: Request) -> Response:
         if not has_admin():
             return RedirectResponse("/setup", 303)
-        return render(request, "login.html")
+        if request.session.get("admin"):
+            return RedirectResponse("/", 303)
+        return render(request, "login.html", guest=True)
 
     @pub.post("/login")
     def login(request: Request, username: str = Form(), password: str = Form(), totp: str = Form("")) -> Response:
@@ -208,7 +241,7 @@ def create_app(
         if ok and admin and admin.totp_secret_enc:
             ok = verify_totp(box.open(admin.totp_secret_enc)["secret"], totp)
         if not ok:
-            return render(request, "login.html", 401, error="login.bad", username=username)
+            return render(request, "login.html", 401, guest=True, error="login.bad", username=username)
         request.session.clear()  # new session id on login
         request.session["admin"] = username
         return RedirectResponse("/", 303)
@@ -224,8 +257,8 @@ def create_app(
         with sessions() as db:
             inv = db.scalar(select(Invite).where(Invite.code == code))
         if inv is None or invite_state(inv) != "active":
-            return render(request, "join.html", 404, invite=None)
-        return render(request, "join.html", invite=inv)
+            return render(request, "join.html", 404, guest=True, invite=None)
+        return render(request, "join.html", guest=True, invite=inv)
 
     @pub.post("/j/{code}", response_class=HTMLResponse)
     async def join(
@@ -241,7 +274,7 @@ def create_app(
         with sessions() as db:
             inv = db.scalar(select(Invite).where(Invite.code == code))
         if inv is None:
-            return render(request, "join.html", 404, invite=None)
+            return render(request, "join.html", 404, guest=True, invite=None)
         error = None
         if not USERNAME_RE.match(username.strip()):
             error = "join.username_invalid"
@@ -251,11 +284,13 @@ def create_app(
             error = "join.password_mismatch"
         form = {"username": username, "email": email}
         if error:
-            return render(request, "join.html", 400, invite=inv, error=error, form=form)
+            return render(request, "join.html", 400, guest=True, invite=inv, error=error, form=form)
         out = await svc.join(code, username, email.strip() or None, password, passphrase)
         if out.error:
-            return render(request, "join.html", 400, invite=inv, error=out.error, detail=out.error_detail, form=form)
-        return render(request, "joined.html", outcome=out, seerr=get_setting("seerr_url"), apps=APP_LINKS)
+            return render(
+                request, "join.html", 400, guest=True, invite=inv, error=out.error, detail=out.error_detail, form=form
+            )
+        return render(request, "joined.html", guest=True, outcome=out, seerr=get_setting("seerr_url"), apps=APP_LINKS)
 
     app.include_router(pub)
 
@@ -263,12 +298,31 @@ def create_app(
 
     adm = APIRouter(dependencies=[Depends(check_csrf), Depends(require_admin)])
 
-    @adm.get("/", response_class=HTMLResponse)
-    def dashboard(request: Request) -> Response:
+    def overview() -> dict[str, Any]:
         with sessions() as db:
             servers = db.scalars(select(Server).order_by(Server.name)).all()
             invites = db.scalars(select(Invite).order_by(Invite.created_at.desc())).all()
-        return render(request, "dashboard.html", servers=servers, invites=invites, kinds=PROVIDERS, state=invite_state)
+            members = db.scalar(select(func.count()).select_from(Member).where(Member.status != "deleted")) or 0
+        return {
+            "servers": servers,
+            "invites": invites,
+            "members": members,
+            "active": sum(1 for i in invites if invite_state(i) == "active"),
+            "kinds": PROVIDERS,
+            "state": invite_state,
+        }
+
+    @adm.get("/", response_class=HTMLResponse)
+    def dashboard(request: Request) -> Response:
+        return render(request, "dashboard.html", **overview())
+
+    @adm.get("/servers", response_class=HTMLResponse)
+    def servers_page(request: Request) -> Response:
+        return render(request, "servers.html", **overview())
+
+    @adm.get("/invites", response_class=HTMLResponse)
+    def invites_page(request: Request) -> Response:
+        return render(request, "invites.html", **overview())
 
     def server_ctx(kind: str) -> dict[str, Any]:
         return {"kind": kind, "fields": PROVIDERS[kind].FIELDS}
@@ -308,7 +362,7 @@ def create_app(
             sid,
         )
         if row is not None:
-            return RedirectResponse(f"/?saved={row.id}", 303)
+            return RedirectResponse(f"/servers?saved={row.id}", 303)
         values = {k: v for k, v in f.items() if k in {n for n, _, s in PROVIDERS[kind].FIELDS if not s}}
         diag = diagnostics(kind, f.get("internal_url", ""), report)
         server = None
@@ -358,7 +412,7 @@ def create_app(
             if server:
                 db.delete(server)
                 svc.audit(db, actor, "server.delete", "ok", server.name, sid)
-        return RedirectResponse("/", 303)
+        return RedirectResponse("/servers", 303)
 
     def diagnostics(kind: str, url: str, report: Any) -> str:
         """Bug 5: everything useful for a bug report, nothing secret."""
@@ -396,7 +450,7 @@ def create_app(
             res = await svc.provider(s).list_libraries()
             libs[s.id] = res.value or []
         default_exp = (utcnow() + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M")
-        return render(request, "invite_form.html", servers=servers, libs=libs, default_exp=default_exp)
+        return render(request, "invite_form.html", servers=servers, libs=libs, default_exp=default_exp, kinds=PROVIDERS)
 
     @adm.post("/invites")
     async def invite_create(request: Request, actor: str = Depends(require_admin)) -> Response:
@@ -427,6 +481,12 @@ def create_app(
             for sid in server_ids:
                 if db.get(Server, sid) is None:
                     raise HTTPException(400, "unknown server")
+                try:
+                    quota_gb = float(g(f"quota_{sid}").replace(",", ".")) if g(f"quota_{sid}").strip() else None
+                except ValueError:
+                    raise HTTPException(400, "storage limit must be a number of GB") from None
+                if quota_gb is not None and quota_gb <= 0:
+                    raise HTTPException(400, "storage limit must be more than 0 GB")
                 inv.targets.append(
                     InviteServer(
                         server_id=sid,
@@ -435,6 +495,7 @@ def create_app(
                             "is_admin": g(f"admin_{sid}") == "on",
                             "remote_access": g(f"remote_{sid}") == "on",
                             "hidden": g(f"hidden_{sid}") == "on",
+                            "quota_bytes": round(quota_gb * 1024**3) if quota_gb else None,
                         },
                     )
                 )

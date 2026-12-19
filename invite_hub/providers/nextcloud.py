@@ -38,6 +38,7 @@ class NextcloudProvider(HttpProvider):
         ("username", "field.admin_username", False),
         ("password", "field.app_password", True),
     ]
+    SUPPORTS_QUOTA: ClassVar[bool] = True
 
     async def ocs(self, method: str, path: str, auth: tuple[str, str] | None = None, **kw: Any) -> httpx.Response:
         auth = auth or (self.creds.get("username", ""), self.creds.get("password", ""))
@@ -90,6 +91,8 @@ class NextcloudProvider(HttpProvider):
         }
         if user.email:
             form["email"] = user.email
+        if quota := user.settings.get("quota_bytes"):
+            form["quota"] = str(int(quota))  # bytes; omitted = Nextcloud's default quota
         r = await self.ocs("POST", "/users", data=form)
         code, msg, data = self._meta(r)
         if r.status_code == 200 and code in (100, 200):

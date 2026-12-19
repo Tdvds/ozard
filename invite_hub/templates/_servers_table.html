@@ -1,0 +1,20 @@
+{% from "_macros.html" import kind %}
+{% if servers %}
+<div class="box flush"><table>
+<thead><tr><th>{{ _("col.name") }}</th><th>{{ _("col.type") }}</th><th class="hide-md">{{ _("field.internal_url") }}</th><th></th></tr></thead>
+<tbody>
+{% for s in servers %}
+<tr>
+  <td class="grow"><a href="/servers/{{ s.id }}/edit">{{ s.name }}</a><small><a href="{{ s.public_url }}" rel="noopener">{{ s.public_url }}</a></small></td>
+  <td>{{ kind(s.kind) }}</td>
+  <td class="hide-md"><code>{{ s.internal_url }}</code></td>
+  <td><div class="row-actions">
+    <form class="inline" method="post" action="/servers/{{ s.id }}/test"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet small">{{ _("server.test") }}</button></form>
+    <a class="button quiet small" href="/servers/{{ s.id }}/edit">{{ _("edit") }}</a>
+  </div></td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="box empty"><p>{{ _("servers.empty") }}</p></div>
+{% endif %}

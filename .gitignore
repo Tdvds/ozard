@@ -8,3 +8,4 @@ data/
 *.egg-info/
 build/
 tests/integration/creds.json
+invite-hub-server.zip

@@ -1,24 +1,16 @@
 {% extends "base.html" %}
+{% block title %}{{ _("nav.dashboard") }}{% endblock %}
 {% block content %}
-{% if request.query_params.get("saved") %}<div class="notice" role="status">{{ _("server.saved") }}</div>{% endif %}
-<div class="card">
-<h2>{{ _("invite.servers") }}</h2>
-<table><tr><th>{{ _("field.name") }}</th><th>Type</th><th>{{ _("field.internal_url") }}</th><th>{{ _("field.public_url") }}</th><th></th></tr>
-{% for s in servers %}
-<tr><td>{{ s.name }}</td><td>{{ s.kind }}</td><td><code>{{ s.internal_url }}</code></td><td><code>{{ s.public_url }}</code></td>
-<td><a href="/servers/{{ s.id }}/edit">{{ _("server.edit") }}</a>
-<form class="inline" method="post" action="/servers/{{ s.id }}/test"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">{{ _("server.test") }}</button></form>
-<form class="inline" method="post" action="/servers/{{ s.id }}/delete"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">{{ _("server.delete") }}</button></form></td></tr>
-{% endfor %}</table>
-<p>{% for k in kinds %}<a class="btn" href="/servers/new?kind={{ k }}">{{ _("server.add") }}: {{ k }}</a> {% endfor %}</p>
-</div>
-<div class="card">
-<h2>Invites</h2>
-<table><tr><th>{{ _("invite.label") }}</th><th>{{ _("invite.usage") }}</th><th>{{ _("invite.expires") }}</th><th>Status</th></tr>
-{% for i in invites %}
-<tr><td><a href="/invites/{{ i.id }}">{{ i.label or i.code[:8] }}</a></td><td>{{ i.uses }}{% if i.max_uses %} / {{ i.max_uses }}{% endif %}</td>
-<td>{{ i.expires_at.strftime("%Y-%m-%d %H:%M") if i.expires_at else "—" }}</td><td>{{ _("invite.state." + state(i)) }}</td></tr>
-{% endfor %}</table>
-<p>{% if servers %}<a class="btn" href="/invites/new">{{ _("invite.new") }}</a>{% endif %}</p>
-</div>
+<header class="bar"><h1>{{ _("nav.dashboard") }}</h1></header>
+{% if not servers %}<p class="alert info">{{ _("dash.start") }} <a href="/servers">{{ _("nav.servers") }} →</a></p>{% endif %}
+<nav class="stats box" aria-label="{{ _('nav.dashboard') }}">
+  <a href="/servers"><span>{{ _("nav.servers") }}</span><b>{{ servers|length }}</b></a>
+  <a href="/invites"><span>{{ _("stats.active_invites") }}</span><b>{{ active }}</b></a>
+  <a href="/users"><span>{{ _("nav.users") }}</span><b>{{ members }}</b></a>
+  <a href="/users" {% if failed_count %}class="bad"{% endif %}><span>{{ _("stats.failed") }}</span><b>{{ failed_count }}</b></a>
+</nav>
+<div class="section-head"><h2>{{ _("dash.recent_invites") }}</h2><a href="/invites">{{ _("dash.view_all") }}</a></div>
+{% set limit = 5 %}{% include "_invites_table.html" %}
+<div class="section-head"><h2>{{ _("nav.servers") }}</h2><a href="/servers">{{ _("dash.view_all") }}</a></div>
+{% include "_servers_table.html" %}
 {% endblock %}

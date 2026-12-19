@@ -1,22 +1,41 @@
 {% extends "base.html" %}
+{% from "_macros.html" import kind as kindtag %}
+{% block title %}{{ _("server.edit") if server else _("server.add") }}{% endblock %}
 {% block content %}
-<h1>{{ _("server.edit") if server else _("server.add") }}: {{ kind }}</h1>
-{% if report and not report.ok %}<div class="error" role="alert">{{ _("server.not_saved") }}</div>{% endif %}
-{% if error %}<div class="error" role="alert">{{ _(error, kind=kind) }}</div>{% endif %}
-{% include "_report.html" %}
-<div class="card">
-<p class="notice">{{ _("role." + kind) }}</p>
-<form method="post" action="{{ '/servers/%d' % server.id if server else '/servers' }}">
-<input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ kind }}">
-{% set f = form or {} %}
-<label for="name">{{ _("field.name") }}</label><input id="name" type="text" name="name" required value="{{ f.name or (server.name if server else kind|capitalize) }}">
-<label for="iu">{{ _("field.internal_url") }}</label><input id="iu" type="url" name="internal_url" required value="{{ f.internal_url or (server.internal_url if server else '') }}"><small>{{ _("field.internal_url.help") }}</small>
-<label for="pu">{{ _("field.public_url") }}</label><input id="pu" type="url" name="public_url" required value="{{ f.public_url or (server.public_url if server else '') }}"><small>{{ _("field.public_url.help") }}</small>
-{% for name, label, secret in fields %}
-<label for="c_{{ name }}">{{ _(label) }}</label>
-{% if secret %}<input id="c_{{ name }}" type="password" name="{{ name }}" autocomplete="off" {% if not server %}required{% endif %}>{% if server %}<small>{{ _("field.keep_secret") }}</small>{% endif %}
-{% else %}<input id="c_{{ name }}" type="text" name="{{ name }}" required autocomplete="off" value="{{ (values or {}).get(name, '') }}">{% endif %}
-{% endfor %}
-<p><button>{{ _("server.test_save") }}</button></p>
-</form></div>
+<nav class="crumbs"><a href="/servers">{{ _("nav.servers") }}</a> / {{ server.name if server else _("server.add") }}</nav>
+<header class="bar"><h1>{{ server.name if server else _("server.add") }} {{ kindtag(kind) }}</h1></header>
+<div class="split">
+<div class="stack">
+  {% if report and not report.ok %}<p class="alert" role="alert">{{ _("server.not_saved") }}</p>{% endif %}
+  {% if error %}<p class="alert" role="alert">{{ _(error, kind=kind) }}</p>{% endif %}
+  {% include "_report.html" %}
+  <form class="box stack" method="post" action="{{ '/servers/%d' % server.id if server else '/servers' }}">
+    <input type="hidden" name="csrf" value="{{ csrf }}"><input type="hidden" name="kind" value="{{ kind }}">
+    {% set f = form or {} %}
+    <label>{{ _("field.name") }}<input type="text" name="name" required value="{{ f.name or (server.name if server else kind|capitalize) }}"></label>
+    <label>{{ _("field.internal_url") }} <small>{{ _("field.internal_url.help") }}</small>
+      <input type="url" name="internal_url" required placeholder="http://{{ kind }}:port" value="{{ f.internal_url or (server.internal_url if server else '') }}"></label>
+    <label>{{ _("field.public_url") }} <small>{{ _("field.public_url.help") }}</small>
+      <input type="url" name="public_url" required placeholder="https://{{ kind }}.example.com" value="{{ f.public_url or (server.public_url if server else '') }}"></label>
+    {% for name, label, secret in fields %}
+    <label>{{ _(label) }}{% if secret and server %} <small>{{ _("field.keep_secret") }}</small>{% endif %}
+      {% if secret %}<input type="password" name="{{ name }}" autocomplete="off" {% if not server %}required{% endif %}>
+      {% else %}<input type="text" name="{{ name }}" required autocomplete="off" value="{{ (values or {}).get(name, '') }}">{% endif %}</label>
+    {% endfor %}
+    <div><button>{{ _("server.test_save") }}</button></div>
+  </form>
+  {% if server %}
+  <details><summary>{{ _("server.delete") }}</summary>
+    <form method="post" action="/servers/{{ server.id }}/delete" class="stack" style="margin-top:10px">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><p class="muted">{{ _("server.delete_note") }}</p><div><button class="danger">{{ _("server.delete") }}</button></div></form>
+  </details>
+  {% endif %}
+</div>
+<aside class="box stack">
+  <h2>{{ _("server.role") }}</h2>
+  <p>{{ _("role." + kind) }}</p>
+  <h2>{{ _("server.what_test") }}</h2>
+  <ol class="stack" style="gap:4px">{% for s in ["connect", "authenticate", "admin", "create", "delete"] %}<li class="muted">{{ loop.index }}. {{ _("step." + s) }}</li>{% endfor %}</ol>
+</aside>
+</div>
 {% endblock %}

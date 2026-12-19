@@ -23,6 +23,7 @@ class ImmichProvider(HttpProvider):
     kind: ClassVar[str] = "immich"
     FIELDS: ClassVar[list[tuple[str, str, bool]]] = [("api_key", "field.immich_api_key", True)]
     REQUIRES_EMAIL: ClassVar[bool] = True
+    SUPPORTS_QUOTA: ClassVar[bool] = True
 
     async def api(self, method: str, path: str, **kw: Any) -> httpx.Response:
         key = self.creds.get("api_key", "")
@@ -74,6 +75,7 @@ class ImmichProvider(HttpProvider):
             "isAdmin": bool(user.settings.get("is_admin")),
             "shouldChangePassword": False,
             "notify": False,
+            "quotaSizeInBytes": user.settings.get("quota_bytes"),  # None = unlimited
         }
         r = await self.api("POST", "/admin/users", json=body)
         if r.status_code == 400:

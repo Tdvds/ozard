@@ -77,7 +77,7 @@ def test_totp_login(client: TestClient) -> None:
     tok = admin_login(client)
     client.post("/settings/totp", data={"csrf": tok, "action": "start"})
     page = client.get("/settings").text
-    secret = page.split("<pre>")[1].split("</pre>")[0]
+    secret = page.split('<p class="secret">')[1].split("</p>")[0]
     client.post("/settings/totp", data={"csrf": tok, "action": "confirm", "code": pyotp.TOTP(secret).now()})
     assert "Enabled." in client.get("/settings").text
     client.post("/logout", data={"csrf": tok})
@@ -113,7 +113,8 @@ def test_max_uses_enforced(client: TestClient) -> None:
         sid = s.scalars(select(Server)).one().id
     code = make_invite(client, tok, [sid], max_uses="1")
     assert "ready" in join(client, code, "dave").text
-    assert "no longer valid" in join(client, code, "erin").text
+    page = client.get(f"/j/{code}")
+    assert page.status_code == 404 and "no longer valid" in page.text and 'name="password"' not in page.text
 
 
 async def test_expiry_disables_then_deletes(client: TestClient, fakes: dict[str, Fake]) -> None:
@@ -161,3 +162,35 @@ def test_user_management_actions(client: TestClient, fakes: dict[str, Fake]) -> 
     client.post(f"/members/{mid}/delete", data={"csrf": tok})
     assert not jf.users
     assert "account.delete" in client.get("/audit").text
+
+
+def test_csrf_error_explains_missing_cookie(client: TestClient) -> None:
+    tok = csrf_of(client.get("/setup").text)
+    client.cookies.clear()  # what a browser does with a Secure cookie on a plain-http address
+    data = {"csrf": tok, "username": "root", "password": "correct horse 1", "password2": "correct horse 1"}
+    r = client.post("/setup", data=data)
+    assert r.status_code == 403 and "did not keep the session cookie" in r.text and "http://testserver" in r.text
+
+
+def test_storage_quota_reaches_immich_and_nextcloud(client: TestClient, fakes: dict[str, Fake]) -> None:
+    from invite_hub.db import Server
+
+    tok = admin_login(client)
+    add_server(client, tok, "immich")
+    add_server(client, tok, "nextcloud")
+    with db(client) as s:
+        ids = {r.kind: r.id for r in s.scalars(select(Server))}
+    form = client.get("/invites/new").text
+    assert f'name="quota_{ids["immich"]}"' in form and f'name="quota_{ids["nextcloud"]}"' in form
+    code = make_invite(client, tok, list(ids.values()), **{f"quota_{ids['immich']}": "2,5"})
+    assert "ready" in join(client, code, "hank", "hank@example.com").text
+    im = next(u for u in fakes["immich.test"].users.values() if u["email"] == "hank@example.com")
+    assert im["quotaSizeInBytes"] == int(2.5 * 1024**3)
+    assert fakes["nextcloud.test"].users["hank"]["quota"] == "default"  # empty field: Nextcloud's default
+
+    code = make_invite(client, tok, [ids["nextcloud"]], **{f"quota_{ids['nextcloud']}": "10"})
+    join(client, code, "ivy", "ivy@example.com")
+    assert fakes["nextcloud.test"].users["ivy"]["quota"] == str(10 * 1024**3)
+
+    r = client.post("/invites", data={"csrf": tok, "server": [str(ids["immich"])], f"quota_{ids['immich']}": "-1"})
+    assert r.status_code == 400

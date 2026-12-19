@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ _("nav.servers") }}{% endblock %}
+{% block content %}
+<header class="bar"><h1>{{ _("nav.servers") }}</h1>
+  <div>{% for k in kinds %}<a class="button quiet" href="/servers/new?kind={{ k }}">+ {{ k|capitalize }}</a>{% endfor %}</div></header>
+{% if request.query_params.get("saved") %}<p class="alert good" role="status">{{ _("server.saved") }}</p>{% endif %}
+<p class="lead">{{ _("servers.lead") }}</p>
+{% include "_servers_table.html" %}
+{% endblock %}

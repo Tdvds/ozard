@@ -1,0 +1,19 @@
+{% from "_macros.html" import status, when %}
+{% if invites %}
+<div class="box flush"><table>
+<thead><tr><th>{{ _("invite.label") }}</th><th>{{ _("col.status") }}</th><th class="num">{{ _("invite.usage") }}</th><th class="hide-sm">{{ _("invite.expires") }}</th><th class="hide-md">{{ _("col.created") }}</th></tr></thead>
+<tbody>
+{% for i in invites[:limit] %}{% set st = state(i) %}
+<tr>
+  <td class="grow"><a href="/invites/{{ i.id }}">{{ i.label or _("invite.unnamed") }}</a>
+    <small>{% for tg in i.targets %}{{ tg.server.name }}{% if not loop.last %} · {% endif %}{% endfor %}</small></td>
+  <td>{{ status(st, _("invite.state." + st)) }}</td>
+  <td class="num">{{ i.uses }}{% if i.max_uses %} / {{ i.max_uses }}{% endif %}</td>
+  <td class="hide-sm num">{{ when(i.expires_at) }}</td>
+  <td class="hide-md num">{{ when(i.created_at) }}</td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<div class="box empty"><p>{{ _("invites.empty") }}</p>{% if servers %}<a class="button" href="/invites/new">{{ _("invite.new") }}</a>{% endif %}</div>
+{% endif %}

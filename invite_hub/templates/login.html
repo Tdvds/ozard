@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block content %}
-<div class="card">
-<h1>{{ _("login.title") }}</h1>
-{% if error %}<div class="error" role="alert">{{ _(error) }}</div>{% endif %}
-<form method="post" action="/login">
-<input type="hidden" name="csrf" value="{{ csrf }}">
-<label for="u">{{ _("field.username") }}</label><input id="u" type="text" name="username" value="{{ username or '' }}" required autocomplete="username">
-<label for="p">{{ _("field.password") }}</label><input id="p" type="password" name="password" required autocomplete="current-password">
-<label for="t">{{ _("field.totp") }}</label><input id="t" type="text" name="totp" inputmode="numeric" autocomplete="one-time-code">
-<p><button>{{ _("login.title") }}</button></p>
-</form></div>
+{% block title %}{{ _("login.title") }}{% endblock %}
+{% block entry %}
+<form class="box stack" method="post" action="/login">
+  <h1>{{ _("login.title") }}</h1>
+  {% if error %}<p class="alert" role="alert">{{ _(error) }}</p>{% endif %}
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <label>{{ _("field.username") }}<input type="text" name="username" value="{{ username or '' }}" required autocomplete="username" autofocus></label>
+  <label>{{ _("field.password") }}<input type="password" name="password" required autocomplete="current-password"></label>
+  <label>{{ _("field.totp") }} <small>{{ _("login.totp_hint") }}</small><input type="text" name="totp" inputmode="numeric" autocomplete="one-time-code"></label>
+  <button>{{ _("login.title") }}</button>
+</form>
 {% endblock %}

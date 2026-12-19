@@ -1,16 +1,43 @@
 {% extends "base.html" %}
+{% from "_macros.html" import status, kind, person, when, dot %}
+{% block title %}{{ invite.label or _("invite.unnamed") }}{% endblock %}
 {% block content %}
-<h1>{{ invite.label or "Invite" }} <small>({{ _("invite.state." + state) }})</small></h1>
-<div class="card">
-<label>{{ _("invite.link") }}</label><pre id="link">{{ link }}</pre>
-<button type="button" class="secondary" data-copy="link">Copy</button> <span id="link-status" hidden role="status">✔</span>
-<p>{{ _("invite.usage") }}: {{ invite.uses }}{% if invite.max_uses %} / {{ invite.max_uses }}{% endif %} ·
-{{ _("invite.expires") }}: {{ invite.expires_at.strftime("%Y-%m-%d %H:%M") if invite.expires_at else "—" }}</p>
-<p>{% for tg in invite.targets %}{{ tg.server.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
-{% if state != "revoked" %}<form method="post" action="/invites/{{ invite.id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">{{ _("invite.revoke") }}</button></form>{% endif %}
+<nav class="crumbs"><a href="/invites">{{ _("nav.invites") }}</a> / {{ invite.label or _("invite.unnamed") }}</nav>
+<header class="bar"><h1>{{ invite.label or _("invite.unnamed") }} {{ status(state, _("invite.state." + state)) }}</h1></header>
+<div class="split">
+<div class="stack">
+  <section class="box stack">
+    <h2>{{ _("invite.link") }}</h2>
+    <div class="copy"><p class="secret" id="link">{{ link }}</p><button type="button" class="quiet" data-copy="link">{{ _("copy") }}</button></div>
+    <span id="link-status" hidden role="status" class="muted">{{ _("copied") }}</span>
+  </section>
+  <div class="section-head" style="margin-top:10px"><h2>{{ _("invite.joined") }}</h2></div>
+  {% if members %}
+  <div class="box flush"><table>
+    <thead><tr><th>{{ _("field.username") }}</th><th>{{ _("col.accounts") }}</th><th class="hide-sm">{{ _("col.created") }}</th></tr></thead>
+    <tbody>{% for m in members %}<tr>
+      <td class="grow">{{ person(m.username, colour) }}{% if m.email %}<small>{{ m.email }}</small>{% endif %}</td>
+      <td><div class="accounts">{% for a in m.accounts %}{{ dot(a.status, a.server.name) }}{% endfor %}</div></td>
+      <td class="hide-sm num">{{ when(m.created_at) }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<div class="box empty"><p>{{ _("invite.nobody") }}</p></div>{% endif %}
 </div>
-<div class="card"><h2>{{ _("users.title") }}</h2>
-<table><tr><th>{{ _("field.username") }}</th><th>{{ _("field.email") }}</th><th></th><th>Status</th></tr>
-{% for m in members %}<tr><td>{{ m.username }}</td><td>{{ m.email or "" }}</td><td>{{ m.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ m.status }}</td></tr>{% endfor %}
-</table></div>
+<aside class="box stack">
+  <dl>
+    <dt>{{ _("invite.usage") }}</dt><dd>{{ invite.uses }}{% if invite.max_uses %} / {{ invite.max_uses }}{% endif %}</dd>
+    <dt>{{ _("invite.expires") }}</dt><dd>{{ when(invite.expires_at) }}</dd>
+    <dt>{{ _("col.created") }}</dt><dd>{{ when(invite.created_at) }}</dd>
+    <dt>{{ _("invite.lifetime_short") }}</dt><dd>{{ (invite.lifetime_days ~ " " ~ _("days")) if invite.lifetime_days else "∞" }}</dd>
+    <dt>{{ _("invite.passphrase_short") }}</dt><dd>{{ _("yes") if invite.passphrase_hash else _("no") }}</dd>
+  </dl>
+  <h2>{{ _("invite.servers") }}</h2>
+  <ul class="stack" style="gap:8px">{% for tg in invite.targets %}{% set st = tg.settings or {} %}
+    {% set bits = [] %}
+    {% if st.get("quota_bytes") %}{% set _x = bits.append(_("invite.quota") ~ ": " ~ ("%g"|format((st.quota_bytes / 1073741824)|round(1))) ~ " GB") %}{% endif %}
+    {% if st.get("libraries") %}{% set _x = bits.append((st.libraries|length) ~ " " ~ _("invite.libraries_short")) %}{% endif %}
+    {% if st.get("is_admin") %}{% set _x = bits.append(_("invite.is_admin")) %}{% endif %}
+    <li>{{ kind(tg.server.kind) }}{% if tg.server.name|lower != tg.server.kind %} {{ tg.server.name }}{% endif %}{% if bits %}<br><small>{{ bits|join(" · ") }}</small>{% endif %}</li>{% endfor %}</ul>
+  {% if state != "revoked" %}<form method="post" action="/invites/{{ invite.id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">{{ _("invite.revoke") }}</button></form>{% endif %}
+</aside>
+</div>
 {% endblock %}

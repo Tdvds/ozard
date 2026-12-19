@@ -1,24 +1,49 @@
 <!doctype html>
 <html lang="{{ lang }}">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% block title %}{{ _("app") }}{% endblock %}</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>{% block title %}{{ _("app") }}{% endblock %} · {{ _("app") }}</title>
+<link rel="icon" href="/static/icon.svg">
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/app.js" defer></script>
 </head>
 <body>
-<header>
-  <strong>{{ _("app") }}</strong>
-  {% if admin %}
-  <a href="/">{{ _("nav.dashboard") }}</a><a href="/users">{{ _("nav.users") }}</a>
-  <a href="/audit">{{ _("nav.audit") }}</a><a href="/settings">{{ _("nav.settings") }}</a>
-  <form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">{{ _("nav.logout") }}</button></form>
-  {% endif %}
-  <nav aria-label="language">{% for l in langs %}<a href="/lang/{{ l }}" {% if l == lang %}aria-current="true"{% endif %}>{{ l|upper }}</a> {% endfor %}</nav>
-</header>
-<main>
-{% if flash %}<div class="error" role="alert">{{ flash }}</div>{% endif %}
+{% macro langlinks() %}<nav class="langs" aria-label="Language">{% for l in langs %}<a href="/lang/{{ l }}" {% if l == lang %}aria-current="true"{% endif %}>{{ l|upper }}</a>{% endfor %}</nav>{% endmacro %}
+{% if admin and not guest %}
+{% macro navlink(href, label, count=0, bad=False) %}<a href="{{ href }}" {% if path == href or (href != "/" and path.startswith(href + "/")) %}aria-current="page"{% endif %}><span>{{ label }}</span>{% if count %}<span class="count{{ ' bad' if bad }}">{{ count }}</span>{% endif %}</a>{% endmacro %}
+<a class="skip" href="#main">{{ _("nav.skip") }}</a>
+<div class="app">
+<aside class="side">
+  <a class="brand" href="/">{{ _("app") }}</a>
+  <a class="button" href="/invites/new">{{ _("invite.new") }}</a>
+  <nav aria-label="Main">
+    {{ navlink("/", _("nav.dashboard")) }}
+    {{ navlink("/invites", _("nav.invites")) }}
+    {{ navlink("/users", _("nav.users"), failed_count, True) }}
+    <h2>{{ _("nav.section.manage") }}</h2>
+    {{ navlink("/servers", _("nav.servers")) }}
+    {{ navlink("/audit", _("nav.audit")) }}
+    {{ navlink("/settings", _("nav.settings")) }}
+  </nav>
+  <div class="me">
+    <span class="person"><span class="avatar {{ colour(admin) }}" aria-hidden="true">{{ admin[0] }}</span><span>{{ admin }}</span></span>
+    {{ langlinks() }}
+    <form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="link">{{ _("nav.logout") }}</button></form>
+  </div>
+</aside>
+<main id="main">
+{% if flash %}<p class="alert" role="alert">{{ flash }}</p>{% endif %}
 {% block content %}{% endblock %}
 </main>
+</div>
+{% else %}
+<main id="main" class="entry">
+  <span class="brand">{{ _("app") }}</span>
+  {% block entry %}{% endblock %}
+  {{ langlinks() }}
+</main>
+{% endif %}
 </body>
 </html>

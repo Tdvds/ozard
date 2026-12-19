@@ -290,6 +290,7 @@ class FakeNextcloud(Fake):
                 "email": f.get("email", [None])[0],
                 "enabled": True,
                 "groups": f.get("groups[]", []),
+                "quota": f.get("quota", ["default"])[0],
             }
             self.passwords[uid] = f["password"][0]
             return self.ocs(200, {"id": uid})
@@ -357,6 +358,7 @@ class FakeImmich(Fake):
                 "name": b["name"],
                 "isAdmin": b.get("isAdmin", False),
                 "deletedAt": None,
+                "quotaSizeInBytes": b.get("quotaSizeInBytes"),
             }
             self.passwords[uid] = b["password"]
             return j(201, self.users[uid])

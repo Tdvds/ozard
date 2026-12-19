@@ -1,23 +1,26 @@
 {% extends "base.html" %}
-{% block content %}
-<div class="card">
+{% from "_macros.html" import kind %}
+{% block title %}{{ _("join.title") }}{% endblock %}
+{% block entry %}
+<div class="box stack">
 {% if not invite %}
-<h1>{{ _("join.title") }}</h1><div class="error" role="alert">{{ _("join.unavailable") }}</div>
+  <h1>{{ _("join.title") }}</h1><p class="alert" role="alert">{{ _("join.unavailable") }}</p>
 {% else %}
-{% set needs_email = invite.targets|selectattr("server.kind", "equalto", "immich")|list %}
-<h1>{{ _("join.title") }}</h1>
-<p>{{ _("join.servers") }} {% for tg in invite.targets %}<strong>{{ tg.server.name }}</strong>{% if not loop.last %}, {% endif %}{% endfor %}</p>
-{% if error %}<div class="error" role="alert">{{ err(error[4:], detail) if error.startswith("err.") else _(error) }}{% if detail %} ({{ detail }}){% endif %}</div>{% endif %}
-{% set f = form or {} %}
-<form method="post">
-<input type="hidden" name="csrf" value="{{ csrf }}">
-<label for="u">{{ _("field.username") }}</label><input id="u" type="text" name="username" value="{{ f.username or '' }}" required pattern="[A-Za-z0-9._\-]{3,32}" autocomplete="username">
-<label for="e">{{ _("field.email") if needs_email else _("field.email_optional") }}</label><input id="e" type="email" name="email" value="{{ f.email or '' }}" {% if needs_email %}required{% endif %} autocomplete="email">
-<label for="p">{{ _("field.password") }}</label><input id="p" type="password" name="password" required minlength="10" autocomplete="new-password">
-<label for="p2">{{ _("field.password2") }}</label><input id="p2" type="password" name="password2" required minlength="10" autocomplete="new-password">
-{% if invite.passphrase_hash %}<label for="pp">{{ _("join.passphrase") }}</label><input id="pp" type="password" name="passphrase" required>{% endif %}
-<p><button>{{ _("join.submit") }}</button></p>
-</form>
+  {% set needs_email = invite.targets|selectattr("server.kind", "equalto", "immich")|list %}
+  <h1>{{ _("join.title") }}</h1>
+  <p class="muted">{{ _("join.servers") }}</p>
+  <div class="servers">{% for tg in invite.targets %}{{ kind(tg.server.kind) }}{% endfor %}</div>
+  {% if error %}<p class="alert" role="alert">{{ err(error[4:], detail) if error.startswith("err.") else _(error) }}{% if detail %} ({{ detail }}){% endif %}</p>{% endif %}
+  {% set f = form or {} %}
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>{{ _("field.username") }} <small>{{ _("join.username_invalid") }}</small><input type="text" name="username" value="{{ f.username or '' }}" required pattern="[A-Za-z0-9._\-]{3,32}" autocomplete="username" autofocus></label>
+    <label>{{ _("field.email") if needs_email else _("field.email_optional") }}<input type="email" name="email" value="{{ f.email or '' }}" {% if needs_email %}required{% endif %} autocomplete="email"></label>
+    <label>{{ _("field.password") }} <small>{{ _("join.password_short") }}</small><input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+    <label>{{ _("field.password2") }}<input type="password" name="password2" required minlength="10" autocomplete="new-password"></label>
+    {% if invite.passphrase_hash %}<label>{{ _("join.passphrase") }}<input type="password" name="passphrase" required></label>{% endif %}
+    <button>{{ _("join.submit") }}</button>
+  </form>
 {% endif %}
 </div>
 {% endblock %}

@@ -1,31 +1,45 @@
 {% extends "base.html" %}
+{% from "_macros.html" import kind %}
+{% block title %}{{ _("invite.new") }}{% endblock %}
 {% block content %}
-<h1>{{ _("invite.new") }}</h1>
-<form method="post" action="/invites" class="card">
+<nav class="crumbs"><a href="/invites">{{ _("nav.invites") }}</a> / {{ _("invite.new") }}</nav>
+<header class="bar"><h1>{{ _("invite.new") }}</h1></header>
+{% if not servers %}<p class="alert info">{{ _("dash.start") }} <a href="/servers">{{ _("nav.servers") }} →</a></p>{% else %}
+<form method="post" action="/invites" class="split">
 <input type="hidden" name="csrf" value="{{ csrf }}">
-<label for="l">{{ _("invite.label") }}</label><input id="l" type="text" name="label">
-<div class="row">
-<div><label for="e">{{ _("invite.expires") }}</label><input id="e" type="datetime-local" name="expires_at" value="{{ default_exp }}"></div>
-<div><label for="m">{{ _("invite.max_uses") }}</label><input id="m" type="number" min="1" name="max_uses" value="1"></div>
+<div class="stack">
+  <h2>{{ _("invite.servers") }}</h2>
+  {% for s in servers %}
+  <section class="target">
+    <label class="check"><input type="checkbox" name="server" value="{{ s.id }}" checked> {{ s.name }} {{ kind(s.kind) }}</label>
+    <div class="stack">
+      {% if libs[s.id] %}<fieldset><legend>{{ _("invite.libraries") }}</legend><div class="choice">
+        {% for lib in libs[s.id] %}<label class="check"><input type="checkbox" name="lib_{{ s.id }}" value="{{ lib.id }}"> {{ lib.name }}</label>{% endfor %}
+      </div></fieldset>{% endif %}
+      {% if kinds[s.kind].SUPPORTS_QUOTA %}
+      <label>{{ _("invite.quota") }} <small>{{ _("invite.quota.help." + s.kind) }}</small>
+        <span class="unit"><input type="number" name="quota_{{ s.id }}" min="0.1" step="0.1" inputmode="decimal" placeholder="∞"> GB</span></label>
+      {% endif %}
+      <div class="choice">
+        <label class="check"><input type="checkbox" name="admin_{{ s.id }}"> {{ _("invite.is_admin") }}</label>
+        {% if s.kind == "jellyfin" %}
+        <label class="check"><input type="checkbox" name="remote_{{ s.id }}" checked> {{ _("invite.remote") }}</label>
+        <label class="check"><input type="checkbox" name="hidden_{{ s.id }}" checked> {{ _("invite.hidden") }}</label>
+        {% endif %}
+      </div>
+    </div>
+  </section>
+  {% endfor %}
 </div>
-<div class="row">
-<div><label for="lt">{{ _("invite.lifetime") }}</label><input id="lt" type="number" min="1" name="lifetime_days"></div>
-<div><label for="da">{{ _("invite.delete_after") }}</label><input id="da" type="number" min="0" name="delete_after_days"></div>
-</div>
-<label for="pp">{{ _("invite.passphrase") }}</label><input id="pp" type="text" name="passphrase" autocomplete="off">
-<fieldset><legend>{{ _("invite.servers") }}</legend>
-{% for s in servers %}
-<div class="card">
-<label><input type="checkbox" name="server" value="{{ s.id }}" checked> {{ s.name }} ({{ s.kind }})</label>
-{% if libs[s.id] %}<p class="muted">{{ _("invite.libraries") }}</p>
-{% for lib in libs[s.id] %}<label style="font-weight:normal"><input type="checkbox" name="lib_{{ s.id }}" value="{{ lib.id }}"> {{ lib.name }}</label>{% endfor %}{% endif %}
-<label style="font-weight:normal"><input type="checkbox" name="admin_{{ s.id }}"> {{ _("invite.is_admin") }}</label>
-{% if s.kind == "jellyfin" %}
-<label style="font-weight:normal"><input type="checkbox" name="remote_{{ s.id }}" checked> {{ _("invite.remote") }}</label>
-<label style="font-weight:normal"><input type="checkbox" name="hidden_{{ s.id }}" checked> {{ _("invite.hidden") }}</label>
-{% endif %}
-</div>
-{% endfor %}</fieldset>
-<p><button>{{ _("invite.create") }}</button></p>
+<aside class="box stack">
+  <label>{{ _("invite.label") }} <small>{{ _("invite.label.help") }}</small><input type="text" name="label" maxlength="100"></label>
+  <label>{{ _("invite.expires") }}<input type="datetime-local" name="expires_at" value="{{ default_exp }}"></label>
+  <label>{{ _("invite.max_uses") }}<input type="number" min="1" name="max_uses" value="1"></label>
+  <label>{{ _("invite.passphrase") }}<input type="text" name="passphrase" autocomplete="off"></label>
+  <label>{{ _("invite.lifetime") }}<input type="number" min="1" name="lifetime_days" placeholder="∞"></label>
+  <label>{{ _("invite.delete_after") }}<input type="number" min="0" name="delete_after_days" placeholder="—"></label>
+  <button>{{ _("invite.create") }}</button>
+</aside>
 </form>
+{% endif %}
 {% endblock %}

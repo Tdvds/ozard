@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}{{ _("nav.invites") }}{% endblock %}
+{% block content %}
+<header class="bar"><h1>{{ _("nav.invites") }}</h1>{% if servers %}<div><a class="button" href="/invites/new">{{ _("invite.new") }}</a></div>{% endif %}</header>
+{% set limit = 1000 %}{% include "_invites_table.html" %}
+{% endblock %}

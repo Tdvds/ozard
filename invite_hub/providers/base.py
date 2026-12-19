@@ -195,6 +195,7 @@ class HttpProvider:
     kind: ClassVar[str]
     FIELDS: ClassVar[list[tuple[str, str, bool]]] = []  # (credential field, label key, is secret)
     REQUIRES_EMAIL: ClassVar[bool] = False
+    SUPPORTS_QUOTA: ClassVar[bool] = False  # settings["quota_bytes"] is applied on create
     TIMEOUT = httpx.Timeout(15.0, connect=5.0)
     MAX_ATTEMPTS = 3
     BACKOFF = 0.5

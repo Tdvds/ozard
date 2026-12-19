@@ -1,2 +1,7 @@
 {% extends "base.html" %}
-{% block content %}<h1>{{ _("server.test") }}: {{ server.name }}</h1>{% include "_report.html" %}<p><a href="/">←</a></p>{% endblock %}
+{% block title %}{{ _("server.test") }}{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="/servers">{{ _("nav.servers") }}</a> / {{ server.name }}</nav>
+<header class="bar"><h1>{{ _("server.test") }}: {{ server.name }}</h1></header>
+<div class="narrow">{% if report.ok %}<p class="alert good" role="status">{{ _("server.test_ok") }}</p>{% endif %}{% include "_report.html" %}</div>
+{% endblock %}

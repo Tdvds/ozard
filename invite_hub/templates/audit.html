@@ -1,8 +1,18 @@
 {% extends "base.html" %}
+{% from "_macros.html" import when, dot %}
+{% block title %}{{ _("audit.title") }}{% endblock %}
 {% block content %}
-<h1>{{ _("audit.title") }}</h1>
-<div class="card"><table><tr><th>UTC</th><th>Actor</th><th>Action</th><th>Target</th><th>Outcome</th><th>Summary</th></tr>
-{% for r in rows %}<tr><td>{{ r.at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ r.actor }}</td><td>{{ r.action }}</td><td>{{ r.target }}</td>
-<td class="{{ 'ok' if r.outcome == 'ok' else 'bad' }}">{{ r.outcome }}</td><td><small>{{ r.summary }}</small></td></tr>{% endfor %}
-</table></div>
+<header class="bar"><h1>{{ _("audit.title") }}</h1></header>
+<p class="lead">{{ _("audit.lead") }}</p>
+{% if rows %}
+<div class="box flush"><table>
+<thead><tr><th>{{ _("col.time") }}</th><th>{{ _("col.action") }}</th><th>{{ _("col.target") }}</th><th>{{ _("col.outcome") }}</th><th class="hide-md">{{ _("col.details") }}</th></tr></thead>
+<tbody>{% for r in rows %}<tr>
+  <td class="num">{{ when(r.at) }}<small>{{ r.actor }}</small></td>
+  <td><code>{{ r.action }}</code></td>
+  <td>{{ r.target }}</td>
+  <td>{{ dot("ok" if r.outcome == "ok" else "failed", r.outcome) }}</td>
+  <td class="hide-md grow"><small>{{ r.summary }}</small></td>
+</tr>{% endfor %}</tbody></table></div>
+{% else %}<div class="box empty"><p>{{ _("audit.empty") }}</p></div>{% endif %}
 {% endblock %}

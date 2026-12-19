@@ -91,7 +91,7 @@ codes <200 or >600 → 400).
 | Current user + admin check | `GET /ocs/v2.php/cloud/user` | admin if `"admin"` in `groups` (path **unverified**) |
 | List users | `GET /ocs/v2.php/cloud/users` | `ocs.data.users` is a list of ids |
 | Get user | `GET /ocs/v2.php/cloud/users/{id}` | 404 if unknown |
-| Create user | `POST /ocs/v2.php/cloud/users` form `userid,password,displayName,email,groups[]` | 400 with meta 102 exists, 107 password policy (message shown to the user), 104 group missing, 110 email required |
+| Create user | `POST /ocs/v2.php/cloud/users` form `userid,password,displayName,email,groups[],quota` | `quota` in bytes from the invite's storage limit; omitted = Nextcloud's default quota. 400 with meta 102 exists, 107 password policy (message shown to the user), 104 group missing, 110 email required |
 | Disable / enable | `PUT /ocs/v2.php/cloud/users/{id}/disable` / `.../enable` | |
 | Delete | `DELETE /ocs/v2.php/cloud/users/{id}` | |
 | List groups ("libraries") | `GET /ocs/v2.php/cloud/groups` | path **unverified** |
@@ -113,7 +113,7 @@ Auth: `x-api-key: <key>`. Keys are permission-scoped. Required permissions:
 | Version | `GET /api/server/version` | no auth |
 | Current user + admin check | `GET /api/users/me` | `isAdmin` |
 | List users | `GET /api/admin/users` | |
-| Create user | `POST /api/admin/users` JSON `{email,name,password,shouldChangePassword,notify}` | duplicate email: 400 "Email is not available" |
+| Create user | `POST /api/admin/users` JSON `{email,name,password,shouldChangePassword,notify,quotaSizeInBytes}` | `quotaSizeInBytes` from the invite's storage limit; `null` = unlimited. duplicate email: 400 "Email is not available" |
 | Soft delete ("disable") | `DELETE /api/admin/users/{id}` JSON `{"force":false}` | restorable until `user.deleteDelay` (default 7 days) |
 | Restore ("enable") | `POST /api/admin/users/{id}/restore` | |
 | Delete | `DELETE /api/admin/users/{id}` JSON `{"force":true}` | |

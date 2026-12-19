@@ -1,10 +1,13 @@
 {% if report and report.steps %}
-<div class="card"><table>
+<div class="box flush"><ol class="steps">
 {% for s in report.steps %}
-<tr><td class="{{ 'ok' if s.ok else 'bad' }}">{{ "✔" if s.ok else "✘" }}</td><td>{{ _("step." + s.name) }}</td>
-<td>{% if not s.ok %}<strong>{{ err(s.code, s.message, s.status) }}</strong><br><small>{{ s.message }}</small>{% endif %}</td></tr>
-{% endfor %}</table>
-{% if report.version %}<p class="muted">Version {{ report.version }}</p>{% endif %}
-{% if diag %}<pre id="diag" hidden>{{ diag }}</pre><button type="button" class="secondary" data-copy="diag">{{ _("diag.copy") }}</button> <span id="diag-status" hidden role="status">{{ _("diag.copied") }}</span>{% endif %}
+<li><span class="mark" style="--dot: {{ '#2a9d55' if s.ok else '#d3412f' }}" aria-hidden="true">{{ "✓" if s.ok else "!" }}</span>
+<div><strong>{{ _("step." + s.name) }}</strong> <span class="muted">— {{ _("yes") if s.ok else _("step.failed") }}</span>
+{% if not s.ok %}<p>{{ err(s.code, s.message, s.status) }}</p>{% if s.message %}<small>{{ s.message }}{% if s.status %} (HTTP {{ s.status }}){% endif %}</small>{% endif %}{% endif %}</div></li>
+{% endfor %}
+</ol></div>
+<div class="bar" style="margin: 10px 0 0">
+  <small>{% if report.version %}{{ _("server.version") }} {{ report.version }}{% endif %}</small>
+  {% if diag %}<div><pre id="diag" hidden>{{ diag }}</pre><span id="diag-status" hidden role="status" class="muted">{{ _("diag.copied") }}</span><button type="button" class="quiet small" data-copy="diag">{{ _("diag.copy") }}</button></div>{% endif %}
 </div>
 {% endif %}
