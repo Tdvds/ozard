@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ invite.label or "Invite" }} <small>({{ _("invite.state." + state) }})</small></h1>
+<div class="card">
+<label>{{ _("invite.link") }}</label><pre id="link">{{ link }}</pre>
+<button type="button" class="secondary" data-copy="link">Copy</button> <span id="link-status" hidden role="status">✔</span>
+<p>{{ _("invite.usage") }}: {{ invite.uses }}{% if invite.max_uses %} / {{ invite.max_uses }}{% endif %} ·
+{{ _("invite.expires") }}: {{ invite.expires_at.strftime("%Y-%m-%d %H:%M") if invite.expires_at else "—" }}</p>
+<p>{% for tg in invite.targets %}{{ tg.server.name }}{% if not loop.last %}, {% endif %}{% endfor %}</p>
+{% if state != "revoked" %}<form method="post" action="/invites/{{ invite.id }}/revoke"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="danger">{{ _("invite.revoke") }}</button></form>{% endif %}
+</div>
+<div class="card"><h2>{{ _("users.title") }}</h2>
+<table><tr><th>{{ _("field.username") }}</th><th>{{ _("field.email") }}</th><th></th><th>Status</th></tr>
+{% for m in members %}<tr><td>{{ m.username }}</td><td>{{ m.email or "" }}</td><td>{{ m.created_at.strftime("%Y-%m-%d %H:%M") }}</td><td>{{ m.status }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

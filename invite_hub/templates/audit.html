@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ _("audit.title") }}</h1>
+<div class="card"><table><tr><th>UTC</th><th>Actor</th><th>Action</th><th>Target</th><th>Outcome</th><th>Summary</th></tr>
+{% for r in rows %}<tr><td>{{ r.at.strftime("%Y-%m-%d %H:%M:%S") }}</td><td>{{ r.actor }}</td><td>{{ r.action }}</td><td>{{ r.target }}</td>
+<td class="{{ 'ok' if r.outcome == 'ok' else 'bad' }}">{{ r.outcome }}</td><td><small>{{ r.summary }}</small></td></tr>{% endfor %}
+</table></div>
+{% endblock %}

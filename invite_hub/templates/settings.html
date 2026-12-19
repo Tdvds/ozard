@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ _("nav.settings") }}</h1>
+<form method="post" action="/settings" class="card"><input type="hidden" name="csrf" value="{{ csrf }}">
+<label for="s">{{ _("settings.seerr") }}</label><input id="s" type="url" name="seerr_url" value="{{ seerr }}">
+<p><button>{{ _("settings.save") }}</button></p></form>
+<div class="card"><h2>{{ _("settings.totp") }}</h2>
+<form method="post" action="/settings/totp"><input type="hidden" name="csrf" value="{{ csrf }}">
+{% if totp_on %}<p>{{ _("settings.totp_on") }}</p><label for="c">{{ _("field.totp") }}</label><input id="c" type="text" name="code" inputmode="numeric" required>
+<p><button class="danger" name="action" value="disable">{{ _("settings.totp_disable") }}</button></p>
+{% elif pending %}<p>{{ _("settings.totp_scan") }}</p><pre>{{ pending }}</pre><p><small><code>{{ uri }}</code></small></p>
+<label for="c">{{ _("field.totp") }}</label><input id="c" type="text" name="code" inputmode="numeric" required>
+<p><button name="action" value="confirm">{{ _("settings.totp_enable") }}</button></p>
+{% else %}<p><button name="action" value="start">{{ _("settings.totp_enable") }}</button></p>{% endif %}
+</form></div>
+{% endblock %}

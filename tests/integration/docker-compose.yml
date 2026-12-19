@@ -1,0 +1,55 @@
+# Real provider containers for the integration suite. Versions match docs/providers.md.
+# Image tags marked "verify" were not pulled on the dev box (no Docker there); CI pulls them.
+name: invite-hub-it
+services:
+  navidrome:
+    image: deluan/navidrome:0.65.0
+    environment:
+      ND_AUTHREQUESTLIMIT: "0"   # the suite logs in often; lockout is tested on navidrome-limited
+      ND_LOGLEVEL: info
+    ports: ["14533:4533"]
+    tmpfs: [/data, /music]
+
+  navidrome-limited:
+    image: deluan/navidrome:0.65.0   # default limit: 5 logins / 20 s per IP
+    ports: ["14534:4533"]
+    tmpfs: [/data, /music]
+
+  jellyfin:
+    image: jellyfin/jellyfin:${JELLYFIN_TAG:-12.4}   # verify tag
+    ports: ["18096:8096"]
+    tmpfs: [/config, /cache, /media]
+
+  nextcloud:
+    image: nextcloud:${NEXTCLOUD_TAG:-35-apache}
+    environment:
+      SQLITE_DATABASE: nextcloud
+      NEXTCLOUD_ADMIN_USER: nc-root
+      NEXTCLOUD_ADMIN_PASSWORD: it-Nextcloud-admin-pw-1
+      NEXTCLOUD_TRUSTED_DOMAINS: "localhost nextcloud"
+    ports: ["18080:80"]
+
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:${IMMICH_TAG:-v4.0.0}
+    environment:
+      DB_HOSTNAME: immich-db
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+      DB_DATABASE_NAME: immich
+      REDIS_HOSTNAME: immich-redis
+    ports: ["12283:2283"]
+    tmpfs: [/data]
+    depends_on: [immich-db, immich-redis]
+
+  immich-redis:
+    image: docker.io/valkey/valkey:8
+
+  immich-db:
+    # verify: use the Postgres image that Immich's own docker-compose.yml pins for IMMICH_TAG
+    image: ghcr.io/immich-app/postgres:${IMMICH_PG_TAG:-14-vectorchord0.4.3-pgvectors0.2.0}
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: postgres
+      POSTGRES_DB: immich
+      POSTGRES_INITDB_ARGS: --data-checksums
+    tmpfs: [/var/lib/postgresql/data]

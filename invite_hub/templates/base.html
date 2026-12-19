@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ _("app") }}{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <strong>{{ _("app") }}</strong>
+  {% if admin %}
+  <a href="/">{{ _("nav.dashboard") }}</a><a href="/users">{{ _("nav.users") }}</a>
+  <a href="/audit">{{ _("nav.audit") }}</a><a href="/settings">{{ _("nav.settings") }}</a>
+  <form class="inline" method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="secondary">{{ _("nav.logout") }}</button></form>
+  {% endif %}
+  <nav aria-label="language">{% for l in langs %}<a href="/lang/{{ l }}" {% if l == lang %}aria-current="true"{% endif %}>{{ l|upper }}</a> {% endfor %}</nav>
+</header>
+<main>
+{% if flash %}<div class="error" role="alert">{{ flash }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

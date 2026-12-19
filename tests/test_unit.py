@@ -1,0 +1,163 @@
+from __future__ import annotations
+
+from datetime import timedelta
+
+import pyotp
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from invite_hub.db import Invite, Member, utcnow
+from invite_hub.i18n import pick_lang, t
+from invite_hub.ratelimit import RateLimiter
+from invite_hub.service import invite_state
+
+from .conftest import admin_login, csrf_of
+from .fakes import Fake
+from .test_bugs import add_server, db, join, make_invite
+
+
+def test_invite_state_machine() -> None:
+    now = utcnow()
+    inv = Invite(code="c", uses=0, revoked=False, max_uses=2, expires_at=now + timedelta(hours=1))
+    assert invite_state(inv, now) == "active"
+    inv.uses = 2
+    assert invite_state(inv, now) == "exhausted"
+    inv.uses, inv.expires_at = 0, now - timedelta(seconds=1)
+    assert invite_state(inv, now) == "expired"
+    inv.revoked = True
+    assert invite_state(inv, now) == "revoked"  # revoked wins over everything
+    assert invite_state(Invite(code="d", uses=99, revoked=False, max_uses=None, expires_at=None), now) == "active"
+
+
+def test_rate_limiter_window() -> None:
+    rl = RateLimiter(2, 10)
+    assert rl.hit("a", 0) and rl.hit("a", 1) and not rl.hit("a", 2)
+    assert rl.hit("b", 2)  # per key
+    assert rl.hit("a", 10.5)  # window slid
+
+
+def test_i18n() -> None:
+    assert pick_lang(None, "nl-NL,nl;q=0.9,en;q=0.8") == "nl"
+    assert pick_lang("en", "nl") == "en"
+    assert pick_lang(None, "de") == "en"
+    assert t("nl", "join.submit") == "Mijn accounts aanmaken"
+    assert t("nl", "app") == "invite-hub"  # falls back to English
+
+
+def test_health_sets_no_cookie(client: TestClient) -> None:
+    r = client.get("/health")
+    assert r.status_code == 200 and r.text == "ok" and "set-cookie" not in r.headers
+
+
+def test_setup_only_once_and_admin_required(client: TestClient) -> None:
+    assert client.get("/", follow_redirects=False).headers["location"] == "/login"
+    assert client.get("/login", follow_redirects=False).headers["location"] == "/setup"
+    admin_login(client)
+    assert client.get("/setup", follow_redirects=False).headers["location"] == "/login"
+
+
+def test_csrf_required(client: TestClient) -> None:
+    admin_login(client)
+    r = client.post("/invites", data={"server": "1"})
+    assert r.status_code == 403
+
+
+def test_cookie_flags(client: TestClient) -> None:
+    tok = csrf_of(client.get("/setup").text)
+    r = client.post(
+        "/setup",
+        data={"csrf": tok, "username": "root", "password": "correct horse 1", "password2": "correct horse 1"},
+        follow_redirects=False,
+    )
+    cookie = r.headers["set-cookie"].lower()
+    assert "httponly" in cookie and "samesite=lax" in cookie  # Secure only when PUBLIC_URL is https
+
+
+def test_totp_login(client: TestClient) -> None:
+    tok = admin_login(client)
+    client.post("/settings/totp", data={"csrf": tok, "action": "start"})
+    page = client.get("/settings").text
+    secret = page.split("<pre>")[1].split("</pre>")[0]
+    client.post("/settings/totp", data={"csrf": tok, "action": "confirm", "code": pyotp.TOTP(secret).now()})
+    assert "Enabled." in client.get("/settings").text
+    client.post("/logout", data={"csrf": tok})
+    tok = csrf_of(client.get("/login").text)
+    base = {"csrf": tok, "username": "root", "password": "correct horse 1"}
+    assert client.post("/login", data=base).status_code == 401
+    r = client.post("/login", data={**base, "totp": pyotp.TOTP(secret).now()}, follow_redirects=False)
+    assert r.status_code == 303
+
+
+def test_passphrase_and_immich_email(client: TestClient, fakes: dict[str, Fake]) -> None:
+    tok = admin_login(client)
+    add_server(client, tok, "immich")
+    with db(client) as s:
+        from invite_hub.db import Server
+
+        sid = s.scalars(select(Server)).one().id
+    code = make_invite(client, tok, [sid], passphrase="open sesame")
+    tok = csrf_of(client.get(f"/j/{code}").text)
+    form = {"csrf": tok, "username": "carol", "password": "a-long-password", "password2": "a-long-password"}
+    assert "Wrong passphrase" in client.post(f"/j/{code}", data={**form, "passphrase": "x", "email": "c@x.nl"}).text
+    assert "email address is required" in client.post(f"/j/{code}", data={**form, "passphrase": "open sesame"}).text
+    r = client.post(f"/j/{code}", data={**form, "passphrase": "open sesame", "email": "c@x.nl"})
+    assert "Your accounts are ready" in r.text and "c@x.nl" in r.text
+
+
+def test_max_uses_enforced(client: TestClient) -> None:
+    tok = admin_login(client)
+    add_server(client, tok, "jellyfin")
+    with db(client) as s:
+        from invite_hub.db import Server
+
+        sid = s.scalars(select(Server)).one().id
+    code = make_invite(client, tok, [sid], max_uses="1")
+    assert "ready" in join(client, code, "dave").text
+    assert "no longer valid" in join(client, code, "erin").text
+
+
+async def test_expiry_disables_then_deletes(client: TestClient, fakes: dict[str, Fake]) -> None:
+    tok = admin_login(client)
+    add_server(client, tok, "nextcloud")
+    with db(client) as s:
+        from invite_hub.db import Server
+
+        sid = s.scalars(select(Server)).one().id
+    code = make_invite(client, tok, [sid], lifetime_days="1", delete_after_days="2")
+    join(client, code, "frank")
+    nc = fakes["nextcloud.test"]
+    svc = client.app.state.service  # type: ignore[attr-defined]
+
+    assert await svc.run_expiry(utcnow()) == 0
+    assert await svc.run_expiry(utcnow() + timedelta(days=1, minutes=1)) == 1
+    assert nc.users["frank"]["enabled"] is False
+    with db(client) as s:
+        assert s.scalars(select(Member)).one().status == "disabled"
+    assert await svc.run_expiry(utcnow() + timedelta(days=3, minutes=2)) == 1
+    assert "frank" not in nc.users
+    with db(client) as s:
+        assert s.scalars(select(Member)).one().status == "deleted"
+
+
+def test_user_management_actions(client: TestClient, fakes: dict[str, Fake]) -> None:
+    tok = admin_login(client)
+    add_server(client, tok, "jellyfin")
+    with db(client) as s:
+        from invite_hub.db import Server
+
+        sid = s.scalars(select(Server)).one().id
+    join(client, make_invite(client, tok, [sid]), "gina")
+    with db(client) as s:
+        mid = s.scalars(select(Member)).one().id
+    jf = fakes["jellyfin.test"]
+    (uid,) = jf.users
+    tok = csrf_of(client.get("/users").text)
+    client.post(f"/members/{mid}/disable", data={"csrf": tok})
+    assert jf.users[uid]["Policy"]["IsDisabled"] is True
+    assert jf.users[uid]["Policy"]["EnableRemoteAccess"] is True  # full policy preserved
+    client.post(f"/members/{mid}/extend", data={"csrf": tok})
+    assert jf.users[uid]["Policy"]["IsDisabled"] is False
+    assert "gina" in client.get(f"/users?server={sid}").text
+    client.post(f"/members/{mid}/delete", data={"csrf": tok})
+    assert not jf.users
+    assert "account.delete" in client.get("/audit").text

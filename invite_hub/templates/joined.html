@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+<h1>{{ _("join.done") if outcome.all_ok else _("join.title") }}</h1>
+{% if not outcome.all_ok %}<div class="notice" role="status">{{ _("join.partial") }}</div>{% endif %}
+<table>
+{% for r in outcome.results %}
+<tr><td class="{{ 'ok' if r.ok else 'bad' }}">{{ "✔" if r.ok else "✘" }}</td><td>{{ r.server_name }}</td>
+<td>{% if r.ok %}<a href="{{ r.public_url }}">{{ r.public_url }}</a>{% else %}{{ err(r.code, r.message, r.status) }}{% endif %}</td></tr>
+{% endfor %}</table>
+</div>
+<div class="card"><h2>{{ _("join.guide") }}</h2>
+{% for r in outcome.results if r.ok %}
+<h3>{{ r.server_name }}</h3>
+<p>{{ _("join.open") }}: <a href="{{ r.public_url }}">{{ r.public_url }}</a> — {{ _("field.username") }}: <strong>{{ outcome.member.email if r.kind == "immich" else outcome.member.username }}</strong></p>
+<p>{{ _("join.apps") }}: {% for name, url in apps.get(r.kind, []) %}<a href="{{ url }}" rel="noopener">{{ name }}</a>{% endfor %}</p>
+{% endfor %}
+{% if seerr %}<h3>{{ _("join.seerr") }}</h3><p><a href="{{ seerr }}" rel="noopener">{{ seerr }}</a></p>{% endif %}
+</div>
+{% endblock %}

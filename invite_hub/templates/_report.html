@@ -1,0 +1,10 @@
+{% if report and report.steps %}
+<div class="card"><table>
+{% for s in report.steps %}
+<tr><td class="{{ 'ok' if s.ok else 'bad' }}">{{ "✔" if s.ok else "✘" }}</td><td>{{ _("step." + s.name) }}</td>
+<td>{% if not s.ok %}<strong>{{ err(s.code, s.message, s.status) }}</strong><br><small>{{ s.message }}</small>{% endif %}</td></tr>
+{% endfor %}</table>
+{% if report.version %}<p class="muted">Version {{ report.version }}</p>{% endif %}
+{% if diag %}<pre id="diag" hidden>{{ diag }}</pre><button type="button" class="secondary" data-copy="diag">{{ _("diag.copy") }}</button> <span id="diag-status" hidden role="status">{{ _("diag.copied") }}</span>{% endif %}
+</div>
+{% endif %}

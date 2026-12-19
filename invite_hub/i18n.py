@@ -1,0 +1,302 @@
+"""Dutch and English UI strings, including the human error messages of bug 5."""
+
+from __future__ import annotations
+
+from typing import Any
+
+LANGS = ("en", "nl")
+
+EN: dict[str, str] = {
+    "app": "invite-hub",
+    "nav.dashboard": "Dashboard",
+    "nav.users": "Users",
+    "nav.audit": "Audit log",
+    "nav.settings": "Settings",
+    "nav.logout": "Log out",
+    "setup.title": "First-run setup",
+    "setup.intro": "Create the admin account. This page disappears once an admin exists.",
+    "login.title": "Log in",
+    "field.username": "Username",
+    "field.password": "Password",
+    "field.password2": "Repeat password",
+    "field.email": "Email",
+    "field.email_optional": "Email (optional)",
+    "field.totp": "Authenticator code",
+    "field.name": "Display name",
+    "field.internal_url": "URL used by this app",
+    "field.internal_url.help": "How invite-hub reaches the server from inside its container, e.g. http://jellyfin:8096.",
+    "field.public_url": "Public URL shown to invitees",
+    "field.public_url.help": "What invitees open in their browser or app, e.g. https://jellyfin.example.com.",
+    "field.admin_username": "Admin username",
+    "field.admin_password": "Admin password",
+    "field.app_password": "App password of the admin",
+    "field.jellyfin_api_key": "API key",
+    "field.immich_api_key": "API key",
+    "field.keep_secret": "Leave empty to keep the current value.",
+    "role.jellyfin": "Create a key under Dashboard → API Keys. Jellyfin API keys always have administrator rights.",
+    "role.navidrome": "Use an account with the Admin flag. invite-hub logs in once and reuses the session, "
+    "because Navidrome blocks an IP after 5 logins in 20 seconds.",
+    "role.nextcloud": "Use a member of the admin group and an app password from Settings → Security.",
+    "role.immich": "Create the key as an admin user (Account settings → API keys) with these permissions: "
+    "user.read, adminUser.create, adminUser.read, adminUser.update, adminUser.delete.",
+    "server.add": "Add server",
+    "server.edit": "Edit server",
+    "server.test_save": "Test and save",
+    "server.saved": "Connection test passed; server saved.",
+    "server.not_saved": "Not saved: the connection test failed. Fix the step marked below and try again.",
+    "server.delete": "Delete",
+    "server.test": "Test connection",
+    "server.duplicate": "A {kind} server with this URL already exists.",
+    "step.connect": "Reach the server",
+    "step.authenticate": "Log in with these credentials",
+    "step.admin": "Confirm admin rights",
+    "step.create": "Create throwaway test user",
+    "step.delete": "Delete throwaway test user",
+    "diag.copy": "Copy diagnostics",
+    "diag.copied": "Copied (no secrets included).",
+    "invite.new": "New invite",
+    "invite.create": "Create invite",
+    "invite.label": "Label",
+    "invite.expires": "Invite expires",
+    "invite.max_uses": "Maximum uses",
+    "invite.passphrase": "Passphrase (optional)",
+    "invite.lifetime": "Account lifetime in days (optional)",
+    "invite.delete_after": "Delete accounts this many days after they expire (optional)",
+    "invite.servers": "Servers",
+    "invite.libraries": "Libraries / groups (none ticked = default)",
+    "invite.is_admin": "Make admin",
+    "invite.remote": "Allow remote access",
+    "invite.hidden": "Hide from login screen",
+    "invite.revoke": "Revoke",
+    "invite.link": "Invite link",
+    "invite.usage": "Usage",
+    "invite.state.active": "active",
+    "invite.state.expired": "expired",
+    "invite.state.exhausted": "used up",
+    "invite.state.revoked": "revoked",
+    "join.title": "You're invited",
+    "join.servers": "You'll get an account on:",
+    "join.submit": "Create my accounts",
+    "join.unavailable": "This invite is no longer valid.",
+    "join.passphrase": "Passphrase",
+    "join.bad_passphrase": "Wrong passphrase.",
+    "join.email_required": "An email address is required because this invite includes Immich.",
+    "join.password_mismatch": "The passwords do not match.",
+    "join.password_short": "Use at least 10 characters.",
+    "join.username_invalid": "Use 3-32 letters, digits, dot, dash or underscore.",
+    "join.done": "Your accounts are ready",
+    "join.partial": "Some accounts could not be created yet. The admin has been notified and can retry; "
+    "you don't need to do anything.",
+    "join.guide": "How to get started",
+    "join.open": "Open",
+    "join.apps": "Apps",
+    "join.seerr": "Request films and series",
+    "users.title": "Users",
+    "users.extend": "Extend 30 days",
+    "users.disable": "Disable",
+    "users.enable": "Enable",
+    "users.delete": "Delete",
+    "users.retry": "Retry",
+    "users.link": "Join link",
+    "users.expires": "Expires",
+    "users.never": "never",
+    "users.remote": "Accounts on the server",
+    "settings.seerr": "Seerr (Jellyseerr/Overseerr) URL shown on the guide page",
+    "settings.totp": "Two-factor authentication",
+    "settings.totp_on": "Enabled.",
+    "settings.totp_enable": "Enable",
+    "settings.totp_disable": "Disable",
+    "settings.totp_scan": "Add this secret to your authenticator app, then enter a code to confirm:",
+    "settings.save": "Save",
+    "rate_limited": "Too many attempts. Wait a minute and try again.",
+    "csrf": "Your session expired. Reload the page and try again.",
+    "login.bad": "Wrong username, password or code.",
+    "audit.title": "Audit log",
+    "yes": "yes",
+    "no": "no",
+    # --- bug 5: provider error codes to human messages with a suggested fix
+    "err.auth_failed": "The server rejected the credentials. Check the username and password or API key. "
+    "Navidrome: code 40 also means this IP is temporarily locked out.",
+    "err.locked_out": "The server is temporarily blocking this IP after too many logins. "
+    "Wait 20 seconds (Navidrome) or up to 30 minutes (Nextcloud), then try once.",
+    "err.not_admin": "Logged in, but the account lacks admin rights or API-key permissions. See the role note.",
+    "err.not_found": "The server says the user does not exist (maybe already deleted there).",
+    "err.conflict": "That username or email already exists on this server. Choose another one.",
+    "err.invalid_input": "The server rejected the input: {message}",
+    "err.dns": "DNS failure: this container cannot resolve the host name. Use the internal URL "
+    "(container name or LAN IP), not the public host name.",
+    "err.refused": "Connection refused: nothing is listening at that host and port. Check the port and that "
+    "the server runs on a network this container can reach.",
+    "err.tls": "TLS error: the certificate is not trusted or the URL uses https on an http port. "
+    "Use http:// for the internal URL, or fix the certificate.",
+    "err.timeout": "Timed out. The server is slow or a firewall drops the traffic.",
+    "err.network": "Network error talking to the server.",
+    "err.http_error": "Unexpected HTTP status {status} from the server.",
+    "err.protocol": "The URL answers, but not like this kind of server. Check the URL and server type.",
+    "err.unsupported": "Not supported by this server: {message}",
+    "err.ok": "OK",
+    "err.subsonic.40": "Wrong username or password, or this IP is locked out after repeated failures "
+    "(wait 20 s, then try once).",
+    "err.subsonic.43": "Multiple conflicting authentication methods: an apiKey was sent together with u/p/t/s.",
+    "err.subsonic.44": "Invalid or revoked API key (or locked out after repeated failures).",
+}
+
+NL: dict[str, str] = {
+    "nav.dashboard": "Overzicht",
+    "nav.users": "Gebruikers",
+    "nav.audit": "Auditlog",
+    "nav.settings": "Instellingen",
+    "nav.logout": "Uitloggen",
+    "setup.title": "Eerste installatie",
+    "setup.intro": "Maak het beheerdersaccount aan. Deze pagina verdwijnt zodra er een beheerder is.",
+    "login.title": "Inloggen",
+    "field.username": "Gebruikersnaam",
+    "field.password": "Wachtwoord",
+    "field.password2": "Herhaal wachtwoord",
+    "field.email": "E-mail",
+    "field.email_optional": "E-mail (optioneel)",
+    "field.totp": "Code uit authenticator-app",
+    "field.name": "Weergavenaam",
+    "field.internal_url": "URL die deze app gebruikt",
+    "field.internal_url.help": "Hoe invite-hub de server vanuit zijn container bereikt, bijv. http://jellyfin:8096.",
+    "field.public_url": "Publieke URL voor genodigden",
+    "field.public_url.help": "Wat genodigden in hun browser of app openen, bijv. https://jellyfin.example.com.",
+    "field.admin_username": "Gebruikersnaam beheerder",
+    "field.admin_password": "Wachtwoord beheerder",
+    "field.app_password": "App-wachtwoord van de beheerder",
+    "field.jellyfin_api_key": "API-sleutel",
+    "field.immich_api_key": "API-sleutel",
+    "field.keep_secret": "Laat leeg om de huidige waarde te houden.",
+    "role.jellyfin": "Maak een sleutel aan via Dashboard → API-sleutels. Jellyfin-API-sleutels hebben altijd "
+    "beheerdersrechten.",
+    "role.navidrome": "Gebruik een account met de Admin-vlag. invite-hub logt één keer in en hergebruikt de "
+    "sessie, want Navidrome blokkeert een IP na 5 logins in 20 seconden.",
+    "role.nextcloud": "Gebruik een lid van de groep admin en een app-wachtwoord uit Instellingen → Beveiliging.",
+    "role.immich": "Maak de sleutel aan als beheerder (Accountinstellingen → API-sleutels) met deze rechten: "
+    "user.read, adminUser.create, adminUser.read, adminUser.update, adminUser.delete.",
+    "server.add": "Server toevoegen",
+    "server.edit": "Server bewerken",
+    "server.test_save": "Testen en opslaan",
+    "server.saved": "Verbindingstest geslaagd; server opgeslagen.",
+    "server.not_saved": "Niet opgeslagen: de verbindingstest is mislukt. Los de gemarkeerde stap op en probeer "
+    "het opnieuw.",
+    "server.delete": "Verwijderen",
+    "server.test": "Verbinding testen",
+    "server.duplicate": "Er bestaat al een {kind}-server met deze URL.",
+    "step.connect": "Server bereiken",
+    "step.authenticate": "Inloggen met deze gegevens",
+    "step.admin": "Beheerdersrechten controleren",
+    "step.create": "Tijdelijke testgebruiker aanmaken",
+    "step.delete": "Tijdelijke testgebruiker verwijderen",
+    "diag.copy": "Diagnose kopiëren",
+    "diag.copied": "Gekopieerd (zonder geheimen).",
+    "invite.new": "Nieuwe uitnodiging",
+    "invite.create": "Uitnodiging maken",
+    "invite.label": "Label",
+    "invite.expires": "Uitnodiging verloopt",
+    "invite.max_uses": "Maximaal aantal keer te gebruiken",
+    "invite.passphrase": "Wachtzin (optioneel)",
+    "invite.lifetime": "Looptijd account in dagen (optioneel)",
+    "invite.delete_after": "Accounts zoveel dagen na verlopen verwijderen (optioneel)",
+    "invite.servers": "Servers",
+    "invite.libraries": "Bibliotheken / groepen (niets aangevinkt = standaard)",
+    "invite.is_admin": "Beheerder maken",
+    "invite.remote": "Toegang op afstand toestaan",
+    "invite.hidden": "Verbergen op inlogscherm",
+    "invite.revoke": "Intrekken",
+    "invite.link": "Uitnodigingslink",
+    "invite.usage": "Gebruik",
+    "invite.state.active": "actief",
+    "invite.state.expired": "verlopen",
+    "invite.state.exhausted": "opgebruikt",
+    "invite.state.revoked": "ingetrokken",
+    "join.title": "Je bent uitgenodigd",
+    "join.servers": "Je krijgt een account op:",
+    "join.submit": "Mijn accounts aanmaken",
+    "join.unavailable": "Deze uitnodiging is niet meer geldig.",
+    "join.passphrase": "Wachtzin",
+    "join.bad_passphrase": "Verkeerde wachtzin.",
+    "join.email_required": "Een e-mailadres is verplicht omdat deze uitnodiging Immich bevat.",
+    "join.password_mismatch": "De wachtwoorden komen niet overeen.",
+    "join.password_short": "Gebruik minstens 10 tekens.",
+    "join.username_invalid": "Gebruik 3-32 letters, cijfers, punt, streepje of underscore.",
+    "join.done": "Je accounts zijn klaar",
+    "join.partial": "Niet alle accounts konden al worden aangemaakt. De beheerder kan dit opnieuw proberen; "
+    "je hoeft zelf niets te doen.",
+    "join.guide": "Zo begin je",
+    "join.open": "Openen",
+    "join.apps": "Apps",
+    "join.seerr": "Films en series aanvragen",
+    "users.title": "Gebruikers",
+    "users.extend": "30 dagen verlengen",
+    "users.disable": "Uitschakelen",
+    "users.enable": "Inschakelen",
+    "users.delete": "Verwijderen",
+    "users.retry": "Opnieuw proberen",
+    "users.link": "Uitnodigingslink",
+    "users.expires": "Verloopt",
+    "users.never": "nooit",
+    "users.remote": "Accounts op de server",
+    "settings.seerr": "Seerr-URL (Jellyseerr/Overseerr) op de uitlegpagina",
+    "settings.totp": "Tweestapsverificatie",
+    "settings.totp_on": "Ingeschakeld.",
+    "settings.totp_enable": "Inschakelen",
+    "settings.totp_disable": "Uitschakelen",
+    "settings.totp_scan": "Voeg dit geheim toe aan je authenticator-app en vul ter bevestiging een code in:",
+    "settings.save": "Opslaan",
+    "rate_limited": "Te veel pogingen. Wacht een minuut en probeer het opnieuw.",
+    "csrf": "Je sessie is verlopen. Herlaad de pagina en probeer het opnieuw.",
+    "login.bad": "Verkeerde gebruikersnaam, wachtwoord of code.",
+    "audit.title": "Auditlog",
+    "yes": "ja",
+    "no": "nee",
+    "err.auth_failed": "De server weigert de inloggegevens. Controleer gebruikersnaam en wachtwoord of de "
+    "API-sleutel. Navidrome: code 40 betekent ook dat dit IP tijdelijk geblokkeerd is.",
+    "err.locked_out": "De server blokkeert dit IP tijdelijk na te veel logins. Wacht 20 seconden (Navidrome) "
+    "of tot 30 minuten (Nextcloud) en probeer het één keer.",
+    "err.not_admin": "Ingelogd, maar het account mist beheerdersrechten of API-sleutelrechten. Zie de uitleg "
+    "over de rol.",
+    "err.not_found": "Volgens de server bestaat de gebruiker niet (misschien al verwijderd).",
+    "err.conflict": "Die gebruikersnaam of dat e-mailadres bestaat al op deze server. Kies een andere.",
+    "err.invalid_input": "De server weigert de invoer: {message}",
+    "err.dns": "DNS-fout: deze container kan de hostnaam niet vinden. Gebruik de interne URL "
+    "(containernaam of LAN-IP), niet de publieke hostnaam.",
+    "err.refused": "Verbinding geweigerd: er luistert niets op die host en poort. Controleer de poort en of "
+    "de server op een netwerk draait dat deze container bereikt.",
+    "err.tls": "TLS-fout: het certificaat wordt niet vertrouwd of de URL gebruikt https op een http-poort. "
+    "Gebruik http:// voor de interne URL of herstel het certificaat.",
+    "err.timeout": "Time-out. De server is traag of een firewall laat het verkeer niet door.",
+    "err.network": "Netwerkfout bij contact met de server.",
+    "err.http_error": "Onverwachte HTTP-status {status} van de server.",
+    "err.protocol": "De URL antwoordt, maar niet als dit soort server. Controleer de URL en het servertype.",
+    "err.unsupported": "Niet ondersteund door deze server: {message}",
+    "err.ok": "OK",
+    "err.subsonic.40": "Verkeerde gebruikersnaam of wachtwoord, of dit IP is tijdelijk geblokkeerd na "
+    "herhaalde fouten (wacht 20 s en probeer het één keer).",
+    "err.subsonic.43": "Meerdere tegenstrijdige inlogmethodes: een apiKey is samen met u/p/t/s verstuurd.",
+    "err.subsonic.44": "Ongeldige of ingetrokken API-sleutel (of tijdelijk geblokkeerd na herhaalde fouten).",
+}
+
+STRINGS = {"en": EN, "nl": {**EN, **NL}}
+
+
+def t(lang: str, key: str, **kw: Any) -> str:
+    s = STRINGS.get(lang, EN).get(key, key)
+    try:
+        return s.format(**kw) if kw else s
+    except (KeyError, IndexError):
+        return s
+
+
+def pick_lang(cookie: str | None, accept: str | None) -> str:
+    if cookie in LANGS:
+        return cookie
+    for part in (accept or "").split(","):
+        code = part.split(";")[0].strip().lower()[:2]
+        if code in LANGS:
+            return code
+    return "en"
+
+
+def error_text(lang: str, code: str, message: str = "", status: int | None = None) -> str:
+    return t(lang, f"err.{code}", message=message, status=status if status is not None else "?")

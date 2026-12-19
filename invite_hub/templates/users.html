@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ _("users.title") }}</h1>
+<div class="card"><table>
+<tr><th>{{ _("field.username") }}</th><th>{{ _("users.expires") }}</th><th>Status</th><th>Accounts</th><th></th></tr>
+{% for m in members %}
+<tr><td>{{ m.username }}<br><small>{{ m.email or "" }}</small></td>
+<td>{{ m.expires_at.strftime("%Y-%m-%d") if m.expires_at else _("users.never") }}</td><td>{{ m.status }}</td>
+<td>{% for a in m.accounts %}<div><span class="{{ 'ok' if a.status in ('ok','disabled') else 'bad' }}">{{ a.server.name }}: {{ a.status }}</span>
+{% if a.status == "failed" %}<small>{{ a.last_error }}</small>
+<form class="inline" method="post" action="/accounts/{{ a.id }}/retry"><input type="hidden" name="csrf" value="{{ csrf }}"><button>{{ _("users.retry") }}</button></form>{% endif %}</div>{% endfor %}</td>
+<td>{% if m.status != "deleted" %}
+{% for act in (["enable"] if m.status == "disabled" else ["disable"]) + ["extend", "delete"] %}
+<form class="inline" method="post" action="/members/{{ m.id }}/{{ act }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="{{ 'danger' if act == 'delete' else 'secondary' }}">{{ _("users." + act) }}</button></form>
+{% endfor %}
+{% if m.invite %}<br><small>{{ _("users.link") }}: <code>{{ public_url }}/j/{{ m.invite.code }}</code></small>{% endif %}
+{% endif %}</td></tr>
+{% endfor %}</table></div>
+<div class="card"><h2>{{ _("users.remote") }}</h2>
+<form method="get">{% for s in servers %}<button name="server" value="{{ s.id }}" class="{{ '' if selected == s.id else 'secondary' }}">{{ s.name }}</button> {% endfor %}</form>
+{% if remote %}{% if remote.ok %}<table>{% for u in remote.value %}<tr><td>{{ u.username }}</td><td>{{ u.email or "" }}</td><td>{{ "admin" if u.is_admin else "" }}</td><td>{{ "disabled" if u.disabled else "" }}</td></tr>{% endfor %}</table>
+{% else %}<div class="error">{{ err(remote.code, remote.message, remote.status) }}</div>{% endif %}{% endif %}
+</div>
+{% endblock %}
