@@ -224,7 +224,10 @@ class HttpProvider:
             try:
                 async with self._client() as c:
                     resp = await c.request(method, url, **kw)
-                _record(f"{method} {urlsplit(url).path} -> {resp.status_code}")
+                line = f"{method} {urlsplit(url).path} -> {resp.status_code}"
+                if resp.status_code >= 400:  # keep the provider's reason; _record redacts secrets
+                    line += f" {' '.join(resp.text.split())[:160]}"
+                _record(line)
                 return resp
             except httpx.HTTPError as exc:
                 err = classify_exception(exc)

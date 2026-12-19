@@ -194,3 +194,59 @@ def test_storage_quota_reaches_immich_and_nextcloud(client: TestClient, fakes: d
 
     r = client.post("/invites", data={"csrf": tok, "server": [str(ids["immich"])], f"quota_{ids['immich']}": "-1"})
     assert r.status_code == 400
+
+
+async def test_immich_delete_after_disable(fakes: dict[str, Fake]) -> None:
+    """Disable is a soft delete in Immich; deleting afterwards must still remove the user."""
+    from invite_hub.providers import NewUser, make_provider
+    from invite_hub.providers.base import trace
+
+    from .fakes import CREDS, transport
+
+    url, creds = CREDS["immich"]
+    p = make_provider("immich", url, creds, transport(fakes))
+    uid = (await p.create_user(NewUser("kim", "a-long-password", "kim@example.com"))).value
+    assert uid and (await p.disable_user(uid)).ok
+    res = await p.delete_user(uid)
+    assert res.ok, res
+    assert uid not in fakes["immich.test"].users
+    assert (await p.delete_user(uid)).ok  # already gone counts as deleted
+
+    lines: list[str] = []
+    tok = trace.set(lines)
+    await p.enable_user("no-such-id")
+    trace.reset(tok)
+    assert any("User not found" in line for line in lines), lines  # the provider's reason is in the audit log
+
+
+def test_onboarding_lists_apps_per_platform_and_seerr_only_for_jellyfin() -> None:
+    from jinja2 import Environment, FileSystemLoader
+
+    from invite_hub.app import APP_LINKS
+    from invite_hub.i18n import t
+
+    env = Environment(loader=FileSystemLoader("invite_hub/templates"), autoescape=True)
+    env.globals.update(_=lambda k, **kw: t("en", k, **kw), err=lambda *a: "", admin=None, guest=True, lang="en")
+
+    class R:
+        def __init__(self, kind: str) -> None:
+            self.kind, self.ok, self.server_name, self.public_url = kind, True, kind.title(), f"https://{kind}.example"
+
+    class Outcome:
+        all_ok = True
+        member = type("M", (), {"username": "kim", "email": "kim@example.com"})()
+
+        def __init__(self, kinds: list[str]) -> None:
+            self.results = [R(k) for k in kinds]
+
+    def page(kinds: list[str]) -> str:
+        return env.get_template("joined.html").render(
+            outcome=Outcome(kinds), seerr="https://seerr.example", apps=APP_LINKS
+        )
+
+    html = page(["jellyfin", "navidrome", "nextcloud", "immich"])
+    for plat in ("TV", "Android", "iPhone / iPad", "Windows", "Mac", "Linux"):
+        assert f"<dt>{plat}</dt>" in html
+    assert "org.jellyfin.androidtv" in html and "get.immich.app/ios" in html and "feishin" in html
+    assert html.count('href="https://seerr.example"') == 1
+    assert "seerr.example" not in page(["navidrome", "immich"])

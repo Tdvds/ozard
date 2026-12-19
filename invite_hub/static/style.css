@@ -189,3 +189,11 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px }
   main { padding: 16px 16px 40px }
   .hide-sm { display: none }
 }
+
+/* onboarding after joining */
+.onboard { border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px }
+.onboard header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px }
+.onboard ol { margin: 0; padding-left: 20px; display: grid; gap: 8px }
+.platforms { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 8px 0 0 }
+.platforms dt { color: var(--muted); font-size: 12px; padding-top: 2px }
+.platforms dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px }

@@ -93,8 +93,18 @@ class ImmichProvider(HttpProvider):
 
     async def _delete(self, remote_id: str) -> None:
         r = await self.api("DELETE", f"/admin/users/{remote_id}", json={"force": True})
-        if r.status_code != 404:
-            self._ok(r, 200, 204)
+        if r.status_code in (200, 204, 404):
+            return
+        if r.status_code == 400:
+            # Immich answers 400 "User not found" for a soft-deleted ("disabled") user, and for one that
+            # is gone. Gone is what we want; a soft-deleted user is restored first, then removed for good.
+            current = next((u for u in await self._list_users() if u.id == remote_id), None)
+            if current is None:
+                return
+            if current.disabled:
+                await self._enable(remote_id)
+                r = await self.api("DELETE", f"/admin/users/{remote_id}", json={"force": True})
+        self._ok(r, 200, 204)
 
     async def _list_users(self) -> list[RemoteUser]:
         data = self._ok(await self.api("GET", "/admin/users", params={"withDeleted": "true"}), 200)

@@ -365,8 +365,9 @@ class FakeImmich(Fake):
         parts = p.split("/")
         if len(parts) >= 4 and parts[1] == "admin":
             uid = parts[3]
-            if uid not in self.users:
-                return j(404, {"message": "not found"})
+            # Like Immich: a soft-deleted user is "not found" (400) for everything except restore.
+            if uid not in self.users or (self.users[uid]["deletedAt"] and not p.endswith("/restore")):
+                return j(400, {"message": "User not found"})
             if len(parts) == 5 and parts[4] == "restore":
                 self.users[uid]["deletedAt"] = None
                 return j(200, self.users[uid])

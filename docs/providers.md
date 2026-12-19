@@ -116,7 +116,7 @@ Auth: `x-api-key: <key>`. Keys are permission-scoped. Required permissions:
 | Create user | `POST /api/admin/users` JSON `{email,name,password,shouldChangePassword,notify,quotaSizeInBytes}` | `quotaSizeInBytes` from the invite's storage limit; `null` = unlimited. duplicate email: 400 "Email is not available" |
 | Soft delete ("disable") | `DELETE /api/admin/users/{id}` JSON `{"force":false}` | restorable until `user.deleteDelay` (default 7 days) |
 | Restore ("enable") | `POST /api/admin/users/{id}/restore` | |
-| Delete | `DELETE /api/admin/users/{id}` JSON `{"force":true}` | |
+| Delete | `DELETE /api/admin/users/{id}` JSON `{"force":true}` | A soft-deleted user answers **400 "User not found"** (seen in the lab on 2026-12-19). We then check the user list: gone = done; soft-deleted = restore, then delete again. |
 | User login | `POST /api/auth/login` `{email,password}` | 401 wrong password |
 | Seed admin (tests) | `POST /api/auth/admin-sign-up`, login, `POST /api/api-keys` `{name,permissions:["all"]}` | |
 

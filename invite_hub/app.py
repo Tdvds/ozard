@@ -59,11 +59,71 @@ HERE = Path(__file__).parent
 USERNAME_RE = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
 EXPIRY_INTERVAL = 300  # seconds between scheduler runs
 
-APP_LINKS = {
-    "jellyfin": [("Jellyfin (Android / iOS / TV)", "https://jellyfin.org/downloads/clients/")],
-    "navidrome": [("Substreamer, Symfonium, Feishin", "https://www.navidrome.org/docs/overview/#apps")],
-    "nextcloud": [("Nextcloud desktop & mobile", "https://nextcloud.com/install/#install-clients")],
-    "immich": [("Immich (Android / iOS)", "https://immich.app/docs/features/mobile-app")],
+# Client apps per service and platform, checked against each project's own download page in Dec 2026.
+# Empty platforms are hidden. Navidrome has no official app; these are clients listed on navidrome.org/apps.
+_JF_DESKTOP = ("Jellyfin Desktop", "https://github.com/jellyfin/jellyfin-desktop/releases")
+_SWIFTFIN = "https://apps.apple.com/app/swiftfin/id1604098728"
+_FEISHIN = ("Feishin", "https://github.com/jeffvli/feishin/releases")
+_SUPERSONIC = ("Supersonic", "https://github.com/supersonic-app/supersonic/releases")
+_NC_DESKTOP = ("Nextcloud desktop", "https://nextcloud.com/install/#desktop-files")
+APP_LINKS: dict[str, dict[str, list[tuple[str, str]]]] = {
+    "jellyfin": {
+        "tv": [
+            ("Android TV / Google TV", "https://play.google.com/store/apps/details?id=org.jellyfin.androidtv"),
+            ("Fire TV", "https://www.amazon.com/gp/aw/d/B07TX7Z725"),
+            ("Apple TV (Swiftfin)", _SWIFTFIN),
+            ("Samsung", "https://www.samsung.com/us/tvs/smart-tv/samsung-tv-apps-detail/?appId=3202007021208"),
+            ("LG", "https://us.lgappstv.com/main/tvapp/detail?appId=1030579"),
+            ("Roku", "https://channelstore.roku.com/details/592369/jellyfin"),
+            ("Xbox", "https://apps.microsoft.com/detail/9P2DRTG62QF8"),
+        ],
+        "android": [
+            ("Google Play", "https://play.google.com/store/apps/details?id=org.jellyfin.mobile"),
+            ("F-Droid", "https://f-droid.org/packages/org.jellyfin.mobile/"),
+        ],
+        "ios": [
+            ("Jellyfin", "https://apps.apple.com/app/jellyfin-mobile/id1480192618"),
+            ("Swiftfin", _SWIFTFIN),
+        ],
+        "windows": [_JF_DESKTOP],
+        "macos": [_JF_DESKTOP, ("Swiftfin (Apple Silicon)", _SWIFTFIN)],
+        "linux": [("Jellyfin Desktop (Flathub)", "https://flathub.org/apps/org.jellyfin.JellyfinDesktop")],
+    },
+    "navidrome": {
+        "android": [
+            ("Symfonium", "https://play.google.com/store/apps/details?id=app.symfonik.music.player"),
+            ("Tempus", "https://f-droid.org/packages/com.eddyizm.degoogled.tempus"),
+            ("Substreamer", "https://play.google.com/store/apps/details?id=com.ghenry22.substream2"),
+        ],
+        "ios": [
+            ("Amperfy", "https://apps.apple.com/app/amperfy-music/id1530145038"),
+            ("play:Sub", "https://apps.apple.com/app/id955329386"),
+            ("Substreamer", "https://apps.apple.com/app/substreamer/id1012991665"),
+        ],
+        "windows": [_FEISHIN, _SUPERSONIC],
+        "macos": [_FEISHIN, _SUPERSONIC],
+        "linux": [
+            ("Feishin (Flathub)", "https://flathub.org/apps/org.jeffvli.feishin"),
+            ("Supersonic (Flathub)", "https://flathub.org/apps/io.github.dweymouth.supersonic"),
+        ],
+    },
+    "nextcloud": {
+        "android": [
+            ("Google Play", "https://play.google.com/store/apps/details?id=com.nextcloud.client"),
+            ("F-Droid", "https://f-droid.org/packages/com.nextcloud.client/"),
+        ],
+        "ios": [("App Store", "https://apps.apple.com/app/nextcloud/id1125420102")],
+        "windows": [_NC_DESKTOP],
+        "macos": [_NC_DESKTOP],
+        "linux": [("Nextcloud desktop (Flathub)", "https://flathub.org/apps/com.nextcloud.desktopclient.nextcloud")],
+    },
+    "immich": {  # no desktop or TV app: the web address above works in any browser
+        "android": [
+            ("Google Play", "https://get.immich.app/android"),
+            ("F-Droid", "https://f-droid.org/packages/app.alextran.immich/"),
+        ],
+        "ios": [("App Store", "https://get.immich.app/ios")],
+    },
 }
 
 
