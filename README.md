@@ -18,7 +18,7 @@ were checked against are in [docs/providers.md](docs/providers.md).
 ## Install
 
 You need Docker with the compose plugin. In the folder that holds this README
-(every `sh` block below is run in CI, in this order):
+(every `sh` block below can be run in order with `python3 scripts/run_readme.py`):
 
 ```sh
 cp .env.example .env
@@ -125,6 +125,18 @@ python3 -m venv .venv
 .venv/bin/ruff check .
 .venv/bin/mypy
 .venv/bin/pytest
+```
+
+GitHub CI runs only lint, types and the tests above; it never uses Docker.
+
+### Testing in your lab
+
+These need Docker, so run them on a lab machine, not on GitHub. Check that the README
+commands still work (this builds and starts the container, then backs up and restores it;
+use a scratch copy of the repo, because it creates `.env` and `data/`):
+
+```
+python3 scripts/run_readme.py README.md
 ```
 
 Integration tests start real Jellyfin, Navidrome, Nextcloud and Immich containers:
