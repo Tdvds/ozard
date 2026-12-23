@@ -1,4 +1,4 @@
-# invite-hub
+# ozard
 
 Self-hosted invitations and onboarding for home media servers. You create an invite link;
 the invitee opens it, picks a username and password, and gets an account on every server
@@ -8,6 +8,9 @@ the invite covers:
 - **Navidrome** (0.65+, native API with an admin username and password)
 - **Nextcloud** (35, admin username and app password)
 - **Immich** (4.x, admin API key with user-management permissions)
+
+The app was called invite-hub before. The Python package, container and database file keep that
+name so existing installs can upgrade without losing data.
 
 After signing up, invitees see a guide page with each server's public URL, app links and an
 optional Seerr (Jellyseerr/Overseerr) link. The UI is in English and Dutch.
@@ -75,7 +78,7 @@ it. Enable the modules once: `a2enmod proxy proxy_http headers ssl`.
 </VirtualHost>
 ```
 
-invite-hub only believes `X-Forwarded-*` headers from addresses in `TRUSTED_PROXIES`. With the
+ozard only believes `X-Forwarded-*` headers from addresses in `TRUSTED_PROXIES`. With the
 port published on `127.0.0.1`, Apache's requests reach the container from the Docker bridge
 gateway, so set for example:
 

@@ -34,7 +34,7 @@ def new_totp_secret() -> str:
     return pyotp.random_base32()
 
 
-def totp_uri(secret: str, username: str, issuer: str = "invite-hub") -> str:
+def totp_uri(secret: str, username: str, issuer: str = "ozard") -> str:
     return pyotp.TOTP(secret).provisioning_uri(name=username, issuer_name=issuer)
 
 

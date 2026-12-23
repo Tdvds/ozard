@@ -78,6 +78,6 @@ class ProxyHeadersMiddleware:
             if self._all_private:
                 log.warning(
                     "Every request so far came from a private IP and TRUSTED_PROXIES is empty. "
-                    "If a reverse proxy sits in front of invite-hub, set TRUSTED_PROXIES to its "
+                    "If a reverse proxy sits in front of ozard, set TRUSTED_PROXIES to its "
                     "address, or all clients share one rate-limit bucket."
                 )

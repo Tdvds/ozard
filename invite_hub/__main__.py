@@ -17,7 +17,7 @@ def main() -> None:
     try:
         settings = load_settings()
     except ConfigError as e:
-        print(f"invite-hub cannot start:\n{e}", file=sys.stderr)
+        print(f"ozard cannot start:\n{e}", file=sys.stderr)
         sys.exit(2)
     logging.getLogger().setLevel(settings.log_level)
 

@@ -1,4 +1,4 @@
-# Provider APIs used by invite-hub
+# Provider APIs used by ozard
 
 Verification status, per the working method:
 

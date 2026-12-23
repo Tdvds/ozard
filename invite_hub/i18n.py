@@ -7,7 +7,7 @@ from typing import Any
 LANGS = ("en", "nl")
 
 EN: dict[str, str] = {
-    "app": "invite-hub",
+    "app": "ozard",
     "nav.dashboard": "Dashboard",
     "nav.users": "Users",
     "nav.audit": "Audit log",
@@ -24,7 +24,7 @@ EN: dict[str, str] = {
     "field.totp": "Authenticator code",
     "field.name": "Display name",
     "field.internal_url": "URL used by this app",
-    "field.internal_url.help": "How invite-hub reaches the server from inside its container, e.g. http://jellyfin:8096.",
+    "field.internal_url.help": "How ozard reaches the server from inside its container, e.g. http://jellyfin:8096.",
     "field.public_url": "Public URL shown to invitees",
     "field.public_url.help": "What invitees open in their browser or app, e.g. https://jellyfin.example.com.",
     "field.admin_username": "Admin username",
@@ -34,7 +34,7 @@ EN: dict[str, str] = {
     "field.immich_api_key": "API key",
     "field.keep_secret": "Leave empty to keep the current value.",
     "role.jellyfin": "Create a key under Dashboard → API Keys. Jellyfin API keys always have administrator rights.",
-    "role.navidrome": "Use an account with the Admin flag. invite-hub logs in once and reuses the session, "
+    "role.navidrome": "Use an account with the Admin flag. ozard logs in once and reuses the session, "
     "because Navidrome blocks an IP after 5 logins in 20 seconds.",
     "role.nextcloud": "Use a member of the admin group and an app password from Settings → Security.",
     "role.immich": "Create the key as an admin user (Account settings → API keys) with these permissions: "
@@ -178,7 +178,7 @@ EN: dict[str, str] = {
     "server.version": "Server version",
     "server.role": "Which account to use",
     "server.what_test": "What the test checks",
-    "server.delete_note": "Removes the server from invite-hub. Accounts on the server itself are not touched.",
+    "server.delete_note": "Removes the server from ozard. Accounts on the server itself are not touched.",
     "server.test_ok": "All checks passed.",
     "invite.quota": "Storage limit",
     "invite.quota.help.immich": "Empty = unlimited.",
@@ -261,7 +261,7 @@ NL: dict[str, str] = {
     "field.totp": "Code uit authenticator-app",
     "field.name": "Weergavenaam",
     "field.internal_url": "URL die deze app gebruikt",
-    "field.internal_url.help": "Hoe invite-hub de server vanuit zijn container bereikt, bijv. http://jellyfin:8096.",
+    "field.internal_url.help": "Hoe ozard de server vanuit zijn container bereikt, bijv. http://jellyfin:8096.",
     "field.public_url": "Publieke URL voor genodigden",
     "field.public_url.help": "Wat genodigden in hun browser of app openen, bijv. https://jellyfin.example.com.",
     "field.admin_username": "Gebruikersnaam beheerder",
@@ -272,7 +272,7 @@ NL: dict[str, str] = {
     "field.keep_secret": "Laat leeg om de huidige waarde te houden.",
     "role.jellyfin": "Maak een sleutel aan via Dashboard → API-sleutels. Jellyfin-API-sleutels hebben altijd "
     "beheerdersrechten.",
-    "role.navidrome": "Gebruik een account met de Admin-vlag. invite-hub logt één keer in en hergebruikt de "
+    "role.navidrome": "Gebruik een account met de Admin-vlag. ozard logt één keer in en hergebruikt de "
     "sessie, want Navidrome blokkeert een IP na 5 logins in 20 seconden.",
     "role.nextcloud": "Gebruik een lid van de groep admin en een app-wachtwoord uit Instellingen → Beveiliging.",
     "role.immich": "Maak de sleutel aan als beheerder (Accountinstellingen → API-sleutels) met deze rechten: "
@@ -417,7 +417,7 @@ NL: dict[str, str] = {
     "server.version": "Serverversie",
     "server.role": "Welk account je gebruikt",
     "server.what_test": "Wat de test controleert",
-    "server.delete_note": "Verwijdert de server uit invite-hub. Accounts op de server zelf blijven bestaan.",
+    "server.delete_note": "Verwijdert de server uit ozard. Accounts op de server zelf blijven bestaan.",
     "server.test_ok": "Alle controles geslaagd.",
     "invite.quota": "Opslaglimiet",
     "invite.quota.help.immich": "Leeg = onbeperkt.",

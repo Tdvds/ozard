@@ -17,7 +17,7 @@ from .base import (
     status_error,
 )
 
-CLIENT = 'MediaBrowser Client="invite-hub", Device="invite-hub", DeviceId="invite-hub", Version="0.1.0"'
+CLIENT = 'MediaBrowser Client="ozard", Device="ozard", DeviceId="invite-hub", Version="0.1.0"'
 
 
 class JellyfinProvider(HttpProvider):

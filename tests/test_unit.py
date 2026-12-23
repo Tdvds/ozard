@@ -41,7 +41,7 @@ def test_i18n() -> None:
     assert pick_lang("en", "nl") == "en"
     assert pick_lang(None, "de") == "en"
     assert t("nl", "join.submit") == "Mijn accounts aanmaken"
-    assert t("nl", "app") == "invite-hub"  # falls back to English
+    assert t("nl", "app") == "ozard"  # falls back to English
 
 
 def test_health_sets_no_cookie(client: TestClient) -> None:

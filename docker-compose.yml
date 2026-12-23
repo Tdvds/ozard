@@ -1,4 +1,4 @@
-# Standalone invite-hub. Copy .env.example to .env and fill it in first (see README.md).
+# Standalone ozard. Copy .env.example to .env and fill it in first (see README.md).
 services:
   invite-hub:
     build: .
