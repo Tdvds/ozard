@@ -9,3 +9,4 @@ data/
 build/
 tests/integration/creds.json
 invite-hub-server.zip
+ABOUT.md

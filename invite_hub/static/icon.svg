@@ -1,1 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#1a64d6"/><path fill="#fff" d="M7 10.5A1.5 1.5 0 0 1 8.5 9h15a1.5 1.5 0 0 1 1.5 1.5v11a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 7 21.5z"/><path fill="none" stroke="#1a64d6" stroke-width="1.6" stroke-linejoin="round" d="m8 10.5 8 6.5 8-6.5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f7bee"/><stop offset="1" stop-color="#123f94"/>
+    </linearGradient>
+    <path id="crown" d="M352 440C410 340 440 240 478 150C490 120 520 108 550 118L668 160C690 168 688 196 664 198L598 204C616 290 640 360 684 440Z"/>
+    <clipPath id="in-crown"><use href="#crown"/></clipPath>
+    <clipPath id="below-brim"><path d="M0 460H1024V1200H0Z" transform="rotate(-10 512 440)"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="230" fill="url(#bg)"/>
+  <!-- the "o": one ring, four servers -->
+  <g clip-path="url(#below-brim)" fill="none" stroke-width="104">
+    <path d="M512 430A210 210 0 0 1 715.8 690.8" stroke="#ffffff"/>
+    <path d="M715.8 690.8A210 210 0 0 1 555.7 845.4" stroke="#ffd166"/>
+    <path d="M555.7 845.4A210 210 0 0 1 346.5 769.3" stroke="#ff9d8a"/>
+    <path d="M346.5 769.3A210 210 0 0 1 512 430" stroke="#7fe0c3"/>
+  </g>
+  <!-- the wizard hat -->
+  <g transform="rotate(-10 512 440)">
+    <use href="#crown" fill="#0b2152"/>
+    <path d="M320 412Q518 348 716 412" fill="none" stroke="#ffd166" stroke-width="46" clip-path="url(#in-crown)"/>
+    <path d="M240 446Q518 372 796 446Q818 454 802 474Q518 560 234 474Q218 454 240 446Z" fill="#0b2152"/>
+    <path d="M526 216Q532 270 586 276Q532 282 526 336Q520 282 466 276Q520 270 526 216Z" fill="#ffffff"/>
+  </g>
+</svg>
