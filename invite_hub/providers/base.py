@@ -296,6 +296,9 @@ class HttpProvider:
     async def delete_user(self, remote_id: str) -> Result[None]:
         return await self._wrap(self._delete(remote_id))
 
+    async def set_password(self, remote_id: str, password: str) -> Result[None]:
+        return await self._wrap(self._set_password(remote_id, password))
+
     async def list_users(self) -> Result[list[RemoteUser]]:
         return await self._wrap(self._list_users())
 
@@ -346,6 +349,9 @@ class HttpProvider:
         raise NotImplementedError
 
     async def _delete(self, remote_id: str) -> None:
+        raise NotImplementedError
+
+    async def _set_password(self, remote_id: str, password: str) -> None:
         raise NotImplementedError
 
     async def _list_users(self) -> list[RemoteUser]:

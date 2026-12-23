@@ -70,6 +70,7 @@ other legacy headers only work when `EnableLegacyAuthorization` is on (default *
 | Create user | `POST /Users/New` JSON `{"Name","Password"}` | 200 `UserDto` (unverified fields: `Id`, `Policy`). Duplicate name: 400 "A user with the name ... already exists." |
 | Get user | `GET /Users/{id}` | 404 if unknown |
 | Set policy | `POST /Users/{id}/Policy` full `UserPolicy` | 204. `AuthenticationProviderId` and `PasswordResetProviderId` are required; omitted fields reset to constructor defaults, so we GET the user and post its whole policy back. Fields: `IsDisabled`, `IsHidden`, `IsAdministrator`, `EnableRemoteAccess`, `EnableAllFolders`, `EnabledFolders`. |
+| Set password | `POST /Users/Password?userId={id}` JSON `{"NewPw"}` | 204. No current password needed: API keys are admin. Revokes the user's sessions. |
 | Delete user | `DELETE /Users/{id}` | 204 / 404 |
 | List libraries | `GET /Library/VirtualFolders` | id field `ItemId` (string GUID, used in `EnabledFolders`; **unverified** that they match) |
 | User login | `POST /Users/AuthenticateByName` JSON `{"Username","Pw"}` with `Authorization: MediaBrowser Client=..., Device=..., DeviceId=..., Version=...` | 401 wrong password, 403 disabled |
@@ -93,6 +94,7 @@ codes <200 or >600 → 400).
 | Get user | `GET /ocs/v2.php/cloud/users/{id}` | 404 if unknown |
 | Create user | `POST /ocs/v2.php/cloud/users` form `userid,password,displayName,email,groups[],quota` | `quota` in bytes from the invite's storage limit; omitted = Nextcloud's default quota. 400 with meta 102 exists, 107 password policy (message shown to the user), 104 group missing, 110 email required |
 | Disable / enable | `PUT /ocs/v2.php/cloud/users/{id}/disable` / `.../enable` | |
+| Set password | `PUT /ocs/v2.php/cloud/users/{id}` form `key=password&value=...` | 107 password policy, 101 too long, 112 backend cannot change passwords. Needs password confirmation, like create. Max 50 edits per 10 min per admin. |
 | Delete | `DELETE /ocs/v2.php/cloud/users/{id}` | |
 | List groups ("libraries") | `GET /ocs/v2.php/cloud/groups` | path **unverified** |
 | User login check | `GET /ocs/v2.php/cloud/user` with the user's basic auth | |
@@ -115,6 +117,7 @@ Auth: `x-api-key: <key>`. Keys are permission-scoped. Required permissions:
 | List users | `GET /api/admin/users` | |
 | Create user | `POST /api/admin/users` JSON `{email,name,password,shouldChangePassword,notify,quotaSizeInBytes}` | `quotaSizeInBytes` from the invite's storage limit; `null` = unlimited. duplicate email: 400 "Email is not available" |
 | Soft delete ("disable") | `DELETE /api/admin/users/{id}` JSON `{"force":false}` | restorable until `user.deleteDelay` (default 7 days) |
+| Set password | `PUT /api/admin/users/{id}` JSON `{password,shouldChangePassword}` | needs `adminUser.update`. 4.x prefers `PATCH` and plans to remove `PUT` in 5.x. |
 | Restore ("enable") | `POST /api/admin/users/{id}/restore` | |
 | Delete | `DELETE /api/admin/users/{id}` JSON `{"force":true}` | A soft-deleted user answers **400 "User not found"** (seen in the lab on 2026-12-19). We then check the user list: gone = done; soft-deleted = restore, then delete again. |
 | User login | `POST /api/auth/login` `{email,password}` | 401 wrong password |

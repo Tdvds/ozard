@@ -18,6 +18,9 @@
     {% endfor %}</td>
   <td class="hide-md num">{{ m.expires_at.strftime("%Y-%m-%d") if m.expires_at else _("users.never") }}</td>
   <td>{% if m.status != "deleted" %}<div class="row-actions wrap">
+    {% if m.status == "active" and m.accounts|selectattr("status", "equalto", "ok")|list %}
+    <form class="inline" method="post" action="/members/{{ m.id }}/reset"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet small">{{ _("users.reset") }}</button></form>
+    {% endif %}
     {% for act in (["enable"] if m.status == "disabled" else ["disable"]) + ["extend"] %}
     <form class="inline" method="post" action="/members/{{ m.id }}/{{ act }}"><input type="hidden" name="csrf" value="{{ csrf }}"><button class="quiet small">{{ _("users." + act) }}</button></form>
     {% endfor %}

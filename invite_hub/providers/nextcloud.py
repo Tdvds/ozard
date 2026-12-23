@@ -100,6 +100,13 @@ class NextcloudProvider(HttpProvider):
             if user.settings.get("is_admin"):
                 self._ok(await self.ocs("POST", f"/users/{quote(uid)}/groups", data={"groupid": "admin"}))
             return uid
+        self._check_403(r)
+        if code in CREATE_ERRORS:
+            raise ProviderError(CREATE_ERRORS[code], msg or f"OCS status {code}", r.status_code)
+        raise status_error(r, msg)
+
+    @staticmethod
+    def _check_403(r: httpx.Response) -> None:
         if r.status_code == 403:
             raise ProviderError(
                 Code.NOT_ADMIN,
@@ -107,9 +114,14 @@ class NextcloudProvider(HttpProvider):
                 "require password confirmation: try the admin's login password instead of an app password.",
                 403,
             )
-        if code in CREATE_ERRORS:
-            raise ProviderError(CREATE_ERRORS[code], msg or f"OCS status {code}", r.status_code)
-        raise status_error(r, msg)
+
+    async def _set_password(self, remote_id: str, password: str) -> None:
+        r = await self.ocs("PUT", f"/users/{quote(remote_id)}", data={"key": "password", "value": password})
+        self._check_403(r)
+        code, msg, _ = self._meta(r)
+        if code in (101, 107):  # too long, or the password policy: the message says what is wrong
+            raise ProviderError(Code.INVALID_INPUT, msg, r.status_code)
+        self._ok(r)
 
     async def _put(self, path: str) -> None:
         r = await self.ocs("PUT", path)

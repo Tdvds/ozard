@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ _("users.reset") }}{% endblock %}
+{% block content %}
+<nav class="crumbs"><a href="/users">{{ _("nav.users") }}</a> / {{ member.username }}</nav>
+<header class="bar"><h1>{{ _("reset.for", name=member.username) }}</h1></header>
+<section class="box stack">
+  <p>{{ _("reset.share") }}</p>
+  <h2>{{ _("reset.link") }}</h2>
+  <div class="copy"><p class="secret" id="link">{{ link }}</p><button type="button" class="quiet" data-copy="link">{{ _("copy") }}</button></div>
+  <span id="link-status" hidden role="status" class="muted">{{ _("copied") }}</span>
+  <h2>{{ _("reset.pin") }}</h2>
+  <div class="copy"><p class="secret" id="pin">{{ pin }}</p><button type="button" class="quiet" data-copy="pin">{{ _("copy") }}</button></div>
+  <span id="pin-status" hidden role="status" class="muted">{{ _("copied") }}</span>
+  <p class="alert info">{{ _("reset.once") }}</p>
+</section>
+{% endblock %}

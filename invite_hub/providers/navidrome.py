@@ -126,8 +126,11 @@ class NavidromeProvider(HttpProvider):
 
     async def _disable(self, remote_id: str) -> None:
         # Navidrome has no disabled flag (see docs/providers.md): lock the account with an unknown password.
+        await self._set_password(remote_id, random_password())
+
+    async def _set_password(self, remote_id: str, password: str) -> None:
         user = await self._get(remote_id)
-        user["password"] = random_password()
+        user["password"] = password
         r = await self.api("PUT", f"/api/user/{remote_id}", json=user)  # PUT replaces the whole object
         if r.status_code != 200:
             raise status_error(r)

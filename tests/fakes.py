@@ -183,6 +183,11 @@ class FakeJellyfin(Fake):
             return j(200, self.libraries)
         if p == "/Users" and m == "GET":
             return j(200, list(self.users.values()))
+        if p == "/Users/Password" and m == "POST":
+            if (uid := req.url.params["userId"]) not in self.users:
+                return httpx.Response(404)
+            self.passwords[uid] = json.loads(req.content)["NewPw"]
+            return httpx.Response(204)
         if p == "/Users/New":
             b = json.loads(req.content)
             if any(u["Name"].lower() == b["Name"].lower() for u in self.users.values()):
@@ -309,6 +314,14 @@ class FakeNextcloud(Fake):
             if len(parts) == 4 and parts[3] == "groups" and m == "POST":
                 self.users[uid]["groups"].append(parse_qs(req.content.decode())["groupid"][0])
                 return self.ocs(200)
+            if len(parts) == 3 and m == "PUT":
+                f = parse_qs(req.content.decode())
+                if f["key"] != ["password"]:
+                    return self.ocs(400, code=113)
+                if "policy" in f["value"][0]:
+                    return self.ocs(400, code=107, message="Password is among the most common ones")
+                self.passwords[uid] = f["value"][0]
+                return self.ocs(200)
             if m == "DELETE":
                 del self.users[uid]
                 self.passwords.pop(uid, None)
@@ -370,6 +383,9 @@ class FakeImmich(Fake):
                 return j(400, {"message": "User not found"})
             if len(parts) == 5 and parts[4] == "restore":
                 self.users[uid]["deletedAt"] = None
+                return j(200, self.users[uid])
+            if m == "PUT":
+                self.passwords[uid] = json.loads(req.content)["password"]
                 return j(200, self.users[uid])
             if m == "DELETE":
                 if json.loads(req.content or b"{}").get("force"):

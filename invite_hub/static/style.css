@@ -197,3 +197,11 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px }
 .platforms { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 8px 0 0 }
 .platforms dt { color: var(--muted); font-size: 12px; padding-top: 2px }
 .platforms dd { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 12px }
+
+/* show-password eye */
+.pw { position: relative; display: block }
+.pw input { padding-right: 38px }
+.pw input::-ms-reveal { display: none } /* Edge draws its own eye */
+.pw button { position: absolute; inset: 0 0 0 auto; width: 36px; min-height: 0; padding: 0; display: grid; place-items: center; background: none; border: 0; color: var(--muted) }
+.pw button:hover { background: none; color: var(--ink) }
+.pw button:not([aria-pressed=true]) .slash { display: none }

@@ -147,6 +147,7 @@ def create_app(
         "login": RateLimiter(10, 300),
         "invite": RateLimiter(60, 60),
         "join": RateLimiter(10, 600),
+        "reset": RateLimiter(20, 600),
     }
 
     @contextlib.asynccontextmanager
@@ -351,6 +352,32 @@ def create_app(
                 request, "join.html", 400, guest=True, invite=inv, error=out.error, detail=out.error_detail, form=form
             )
         return render(request, "joined.html", guest=True, outcome=out, seerr=get_setting("seerr_url"), apps=APP_LINKS)
+
+    @pub.get("/reset/{token}", response_class=HTMLResponse)
+    def reset_form(token: str, request: Request) -> Response:
+        limited(request, "invite")
+        found = svc.find_reset(token)
+        if found is None:
+            return render(request, "reset.html", 404, guest=True, member=None)
+        return render(request, "reset.html", guest=True, member=found[1])
+
+    @pub.post("/reset/{token}", response_class=HTMLResponse)
+    async def reset(
+        token: str, request: Request, pin: str = Form(), password: str = Form(), password2: str = Form()
+    ) -> Response:
+        limited(request, "reset")
+        error = None
+        if len(password) < MIN_PASSWORD_LEN:
+            error = "join.password_short"
+        elif password != password2:
+            error = "join.password_mismatch"
+        else:
+            out = await svc.reset_password(token, pin, password)
+            if not out.error:
+                return render(request, "reset.html", guest=True, member=out.member, outcome=out)
+            error = out.error
+        found = svc.find_reset(token)  # gone after the last allowed wrong PIN
+        return render(request, "reset.html", 400, guest=True, member=found[1] if found else None, error=error)
 
     app.include_router(pub)
 
@@ -607,6 +634,17 @@ def create_app(
             results = await svc.extend_member(actor, mid, 30)
         elif action in ("disable", "enable", "delete"):
             results = await svc.set_member_status(actor, mid, action)
+        elif action == "reset":
+            made = svc.start_reset(actor, mid)
+            if made is None:
+                raise HTTPException(400, t(lang_of(request), "reset.not_possible"))
+            member, token, pin = made
+            # Shown in this response only: neither the link nor the PIN can be read back later.
+            page = render(
+                request, "reset_link.html", member=member, link=f"{settings.public_url}/reset/{token}", pin=pin
+            )
+            page.headers["Cache-Control"] = "no-store"
+            return page
         else:
             raise HTTPException(404)
         failed = [r for r in results if not r.ok]

@@ -91,6 +91,11 @@ class ImmichProvider(HttpProvider):
     async def _enable(self, remote_id: str) -> None:
         self._ok(await self.api("POST", f"/admin/users/{remote_id}/restore"), 200, 201)
 
+    async def _set_password(self, remote_id: str, password: str) -> None:
+        # PUT works on every version; 4.x also has PATCH and plans to drop PUT in 5.x.
+        body = {"password": password, "shouldChangePassword": False}
+        self._ok(await self.api("PUT", f"/admin/users/{remote_id}", json=body), 200)
+
     async def _delete(self, remote_id: str) -> None:
         r = await self.api("DELETE", f"/admin/users/{remote_id}", json={"force": True})
         if r.status_code in (200, 204, 404):

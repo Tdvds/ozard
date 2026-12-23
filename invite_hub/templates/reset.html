@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import kind %}
+{% block title %}{{ _("reset.title") }}{% endblock %}
+{% block entry %}
+<div class="box stack">
+  <h1>{{ _("reset.title") }}</h1>
+{% if outcome %}
+  {% if outcome.all_ok %}<p class="alert good" role="status">{{ _("reset.done") }}</p>{% else %}<p class="alert" role="alert">{{ _("reset.partial") }}</p>{% endif %}
+  <ul class="stack">{% for r in outcome.results %}
+    <li>{{ kind(r.kind) }} {% if r.ok %}<a href="{{ r.public_url }}" rel="noopener">{{ r.public_url }}</a>{% else %}<small>{{ err(r.code, r.message, r.status) }}</small>{% endif %}</li>
+  {% endfor %}</ul>
+  {% if not outcome.all_ok %}<a class="button" href="{{ path }}">{{ _("reset.again") }}</a>{% endif %}
+{% elif not member %}
+  <p class="alert" role="alert">{{ _("reset.unavailable") }}</p>
+{% else %}
+  <p class="muted">{{ _("reset.lead", name=member.username) }}</p>
+  {% if error %}<p class="alert" role="alert">{{ _(error) }}</p>{% endif %}
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="text" name="username" value="{{ member.username }}" autocomplete="username" hidden>
+    <label>{{ _("reset.pin") }} <small>{{ _("reset.pin_help") }}</small><input type="text" name="pin" required inputmode="numeric" maxlength="6" autocomplete="off" autofocus></label>
+    <label>{{ _("reset.new_password") }} <small>{{ _("join.password_short") }}</small><input type="password" name="password" required minlength="10" autocomplete="new-password"></label>
+    <label>{{ _("field.password2") }}<input type="password" name="password2" required minlength="10" autocomplete="new-password"></label>
+    <button>{{ _("reset.submit") }}</button>
+  </form>
+{% endif %}
+</div>
+{% endblock %}

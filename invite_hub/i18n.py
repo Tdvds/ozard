@@ -110,6 +110,30 @@ EN: dict[str, str] = {
     "users.enable": "Enable",
     "users.delete": "Delete",
     "users.retry": "Retry",
+    "password.show": "Show password",
+    "users.reset": "Reset password",
+    "reset.title": "Choose a new password",
+    "reset.for": "Password reset for {name}",
+    "reset.share": (
+        "Send the link and the PIN to this person yourself. Nothing is emailed. Safest is to send them "
+        "separately, for example the link in a chat and the PIN by phone."
+    ),
+    "reset.link": "Reset link",
+    "reset.pin": "PIN",
+    "reset.once": (
+        "The link works for 24 hours, until it is used, or until 5 wrong PINs. You only see it here once; "
+        "making a new one cancels this one."
+    ),
+    "reset.not_possible": "This person has no active account whose password can be reset.",
+    "reset.lead": "Hi {name}. The new password applies to all your accounts here.",
+    "reset.pin_help": "The 6 digits you were given.",
+    "reset.new_password": "New password",
+    "reset.submit": "Save new password",
+    "reset.bad_pin": "That PIN is not correct.",
+    "reset.unavailable": "This reset link no longer works. Ask for a new one.",
+    "reset.done": "Your password has been changed. Log in with the new one:",
+    "reset.partial": "Not every account was changed. Try again with the same PIN.",
+    "reset.again": "Try again",
     "users.link": "Join link",
     "users.expires": "Expires",
     "users.never": "never",
@@ -325,6 +349,30 @@ NL: dict[str, str] = {
     "users.enable": "Inschakelen",
     "users.delete": "Verwijderen",
     "users.retry": "Opnieuw proberen",
+    "password.show": "Wachtwoord tonen",
+    "users.reset": "Wachtwoord resetten",
+    "reset.title": "Kies een nieuw wachtwoord",
+    "reset.for": "Wachtwoord resetten voor {name}",
+    "reset.share": (
+        "Stuur de link en de pincode zelf naar deze persoon. Er wordt niets gemaild. Het veiligst is om ze "
+        "apart te sturen, bijvoorbeeld de link via een chat en de pincode via de telefoon."
+    ),
+    "reset.link": "Resetlink",
+    "reset.pin": "Pincode",
+    "reset.once": (
+        "De link werkt 24 uur, tot hij gebruikt is of tot 5 foute pincodes. Je ziet hem alleen hier, één "
+        "keer; een nieuwe link maakt deze ongeldig."
+    ),
+    "reset.not_possible": "Deze persoon heeft geen actief account waarvan het wachtwoord gereset kan worden.",
+    "reset.lead": "Hoi {name}. Het nieuwe wachtwoord geldt voor al je accounts hier.",
+    "reset.pin_help": "De 6 cijfers die je hebt gekregen.",
+    "reset.new_password": "Nieuw wachtwoord",
+    "reset.submit": "Nieuw wachtwoord opslaan",
+    "reset.bad_pin": "Die pincode klopt niet.",
+    "reset.unavailable": "Deze resetlink werkt niet meer. Vraag om een nieuwe.",
+    "reset.done": "Je wachtwoord is gewijzigd. Log in met het nieuwe wachtwoord:",
+    "reset.partial": "Niet elk account is gewijzigd. Probeer het opnieuw met dezelfde pincode.",
+    "reset.again": "Opnieuw proberen",
     "users.link": "Uitnodigingslink",
     "users.expires": "Verloopt",
     "users.never": "nooit",

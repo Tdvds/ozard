@@ -60,5 +60,9 @@ def new_invite_code() -> str:
     return secrets.token_urlsafe(16)  # 128 bits, unguessable
 
 
+def new_pin() -> str:
+    return f"{secrets.randbelow(10**6):06d}"
+
+
 def random_password(n: int = 32) -> str:
     return secrets.token_urlsafe(n)

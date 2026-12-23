@@ -7,6 +7,7 @@ for this app's size. Move to run_in_threadpool if the DB ever becomes remote.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import logging
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -14,17 +15,20 @@ from datetime import datetime, timedelta
 from typing import Any
 
 import httpx
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, sessionmaker
 
-from .auth import verify_password
+from .auth import hash_password, new_invite_code, new_pin, verify_password
 from .crypto import Box
-from .db import Account, AuditLog, Invite, InviteServer, Member, Server, utcnow
+from .db import Account, AuditLog, Invite, InviteServer, Member, PasswordReset, Server, utcnow
 from .providers import Code, HttpProvider, NewUser, TestReport, make_provider
 from .providers.base import trace
 
 log = logging.getLogger("invite_hub")
+
+RESET_LIFETIME = timedelta(hours=24)
+MAX_PIN_ATTEMPTS = 5
 
 
 # ---- invite state machine ---------------------------------------------------------------------
@@ -342,6 +346,83 @@ class Service:
                 if action == "delete":
                     m.pending_secret_enc = None
         return results
+
+    # ---- password reset -----------------------------------------------------------------------
+
+    def start_reset(self, actor: str, member_id: int) -> tuple[Member, str, str] | None:
+        """New link and PIN for an active member, replacing any earlier link. Returns (member, token, pin)."""
+        token, pin = new_invite_code(), new_pin()
+        with self.sessions() as db, db.begin():
+            m = db.get(Member, member_id)
+            if m is None or m.status != "active" or not any(a.status == "ok" for a in m.accounts):
+                return None
+            db.merge(
+                PasswordReset(
+                    member_id=m.id,
+                    token_hash=hashlib.sha256(token.encode()).hexdigest(),
+                    pin_hash=hash_password(pin),
+                    expires_at=utcnow() + RESET_LIFETIME,
+                    attempts=0,
+                )
+            )
+            self.audit(db, actor, "password.link", "ok", m.username)
+        return m, token, pin
+
+    def find_reset(self, token: str) -> tuple[PasswordReset, Member] | None:
+        """The usable reset for this link, or None if it is unknown, used, expired or locked."""
+        with self.sessions() as db:
+            row = db.scalar(
+                select(PasswordReset).where(
+                    PasswordReset.token_hash == hashlib.sha256(token.encode()).hexdigest(),
+                    PasswordReset.expires_at > utcnow(),
+                    PasswordReset.attempts < MAX_PIN_ATTEMPTS,
+                )
+            )
+            member = db.get_one(Member, row.member_id) if row else None
+        return (row, member) if row and member and member.status == "active" else None
+
+    async def reset_password(self, token: str, pin: str, password: str) -> JoinOutcome:
+        """Set the new password on every working account. The link stays usable until all of them succeed."""
+        found = self.find_reset(token)
+        if found is None:
+            return JoinOutcome(None, error="reset.unavailable")
+        reset, member = found
+        same_link = (PasswordReset.member_id == member.id) & (PasswordReset.token_hash == reset.token_hash)
+        # Count the attempt before checking the PIN, so parallel guesses cannot get past the limit.
+        with self.sessions() as db, db.begin():
+            counted = db.execute(
+                update(PasswordReset)
+                .where(same_link, PasswordReset.attempts < MAX_PIN_ATTEMPTS)
+                .values(attempts=PasswordReset.attempts + 1)
+            ).rowcount
+        if not counted:
+            return JoinOutcome(None, error="reset.unavailable")
+        if not verify_password(reset.pin_hash, pin.strip()):
+            with self.sessions() as db, db.begin():
+                self.audit(db, "invitee", "password.reset", "bad_pin", member.username)
+            return JoinOutcome(None, error="reset.bad_pin")
+
+        outcome = JoinOutcome(member)
+        for a in member.accounts:
+            if a.status != "ok" or not a.remote_id:
+                continue
+            with tracing() as lines:
+                res = await self.provider(a.server).set_password(a.remote_id, password)
+            s = a.server
+            outcome.results.append(
+                ServerOutcome(s.id, s.name, s.kind, s.public_url, res.ok, str(res.code), res.message, res.status)
+            )
+            with self.sessions() as db, db.begin():
+                self.audit(db, "invitee", "password.reset", str(res.code), member.username, s.id, lines)
+        with self.sessions() as db, db.begin():
+            if outcome.all_ok:
+                db.execute(delete(PasswordReset).where(same_link))
+            else:
+                db.execute(update(PasswordReset).where(same_link).values(attempts=0))
+            m = db.get_one(Member, member.id)
+            if m.pending_secret_enc:  # an account still waiting for a retry must get the new password too
+                m.pending_secret_enc = self.box.seal({"password": password})
+        return outcome
 
     async def extend_member(self, actor: str, member_id: int, days: int) -> list[ServerOutcome]:
         with self.sessions() as db, db.begin():

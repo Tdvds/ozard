@@ -96,6 +96,17 @@ class Account(Base):
     server: Mapped[Server] = relationship(lazy="joined")
 
 
+class PasswordReset(Base):
+    """The one open reset link of a member. Only hashes are stored; the row is deleted once used."""
+
+    __tablename__ = "password_reset"
+    member_id: Mapped[int] = mapped_column(ForeignKey("member.id", ondelete="CASCADE"), primary_key=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    pin_hash: Mapped[str] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column()
+    attempts: Mapped[int] = mapped_column(default=0)  # wrong PINs; the link dies at MAX_PIN_ATTEMPTS
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(primary_key=True)

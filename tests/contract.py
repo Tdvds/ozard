@@ -34,6 +34,11 @@ async def check_lifecycle(make: Factory, kind: str) -> None:
         assert found.ok and found.value and found.value.id == created.value
         login_name = u.email if kind == "immich" else u.username
         assert (await p.verify_login(login_name or "", u.password)).ok
+        old, u.password = u.password, "New-" + secrets.token_urlsafe(16)
+        changed = await p.set_password(created.value, u.password)
+        assert changed.ok, changed
+        assert (await p.verify_login(login_name or "", u.password)).ok, "new password does not work"
+        assert not (await p.verify_login(login_name or "", old)).ok, "old password still works"
         dup = await p.create_user(u)  # same name again
         assert not dup.ok and dup.code == Code.CONFLICT, dup
         assert (await p.disable_user(created.value)).ok

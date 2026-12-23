@@ -96,6 +96,11 @@ class JellyfinProvider(HttpProvider):
     async def _enable(self, remote_id: str) -> None:
         await self._update_policy(remote_id, {"IsDisabled": False})
 
+    async def _set_password(self, remote_id: str, password: str) -> None:
+        # An API key has the administrator role, so no current password is needed. Signs the user out everywhere.
+        r = await self.api("POST", "/Users/Password", params={"userId": remote_id}, json={"NewPw": password})
+        self._check(r, 200, 204)
+
     async def _delete(self, remote_id: str) -> None:
         self._check(await self.api("DELETE", f"/Users/{remote_id}"), 200, 204, 404)
 

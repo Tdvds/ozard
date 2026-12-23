@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="/static/style.css">
 <script src="/static/app.js" defer></script>
 </head>
-<body>
+<body data-show-password="{{ _('password.show') }}">
 {% macro langlinks() %}<nav class="langs" aria-label="Language">{% for l in langs %}<a href="/lang/{{ l }}" {% if l == lang %}aria-current="true"{% endif %}>{{ l|upper }}</a>{% endfor %}</nav>{% endmacro %}
 {% if admin and not guest %}
 {% macro navlink(href, label, count=0, bad=False) %}<a href="{{ href }}" {% if path == href or (href != "/" and path.startswith(href + "/")) %}aria-current="page"{% endif %}><span>{{ label }}</span>{% if count %}<span class="count{{ ' bad' if bad }}">{{ count }}</span>{% endif %}</a>{% endmacro %}
